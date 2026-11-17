@@ -28,6 +28,9 @@ PRODUCT_SHIPPING_API_LEVEL := 30
 # 动态分区 / super 分区（实测: ro.boot.dynamic_partitions=true prop.default:263，
 # super 分区存在且 6442450944 B，见 GPT/lpdump 证据）
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
+# build/make/core/main.mk:921 要求动态分区设备同时置 PRODUCT_USE_DYNAMIC_PARTITION_SIZE=true
+# （两者是不同的变量：前者控制 super group 配置，后者控制逐分区镜像构建/尺寸校验）
+PRODUCT_USE_DYNAMIC_PARTITION_SIZE := true
 PRODUCT_BUILD_SUPER_PARTITION := true
 
 # 显式声明产品形态，与 ro.build.characteristics=tablet 一致

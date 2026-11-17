@@ -41,7 +41,15 @@ TARGET_2ND_CPU_VARIANT_RUNTIME := cortex-a53
 TARGET_BOARD_PLATFORM := mt6771
 TARGET_BOOTLOADER_BOARD_NAME := tb8788p1_64_bsp
 
-TARGET_USES_64_BIT_BINDER := true
+# 分区镜像输出目录（AOSP 要求显式声明；本机构建 vendor/product 镜像，b2 阶段
+# 只刷 system/product，但构建仍产出 vendor.img 用于自检）
+# 只有 system/vendor/product 三个逻辑分区（stock super 实测只有这三个，无 system_ext/odm/
+# vendor_dlkm/odm_dlkm 分区）。因此不设置这些 TARGET_COPY_OUT_*，让它们保持 AOSP 默认
+# （system_ext 归入 system/system_ext），否则 board_config.mk 会要求对应 *IMAGE_FILE_SYSTEM_TYPE。
+TARGET_COPY_OUT_SYSTEM := system
+TARGET_COPY_OUT_VENDOR := vendor
+TARGET_COPY_OUT_PRODUCT := product
+
 TARGET_SUPPORTS_64_BIT_APPS := true
 
 # ============================================================
@@ -122,9 +130,13 @@ AB_OTA_PARTITIONS := \
 BOARD_USES_METADATA_PARTITION := true
 
 # 无独立 recovery 分区（GPT 53 项里没有 recovery；stock cmdline 带
-# androidboot.force_normal_boot=1，ramdisk 内带 init.recovery.mt6771.rc）
-# → recovery 集成在 boot ramdisk（recovery-as-boot）。
-BOARD_USES_RECOVERY_AS_BOOT := true
+# androidboot.force_normal_boot=1，ramdisk 内带 init.recovery.mt6771.rc）。
+#
+# 但 **A/B 设备不能设 BOARD_USES_RECOVERY_AS_BOOT**：AOSP 里该变量为 true 时
+# build/make/core/board_config.mk:463 会把 BUILDING_BOOT_IMAGE 置空（boot.img 不产出，
+# 改为 recovery-as-boot），与 AB_OTA_UPDATER/AB_OTA_PARTITIONS 里的 boot 冲突。
+# A/B 设备的 recovery 本来就在 boot ramdisk 内、由 force_normal_boot 选择，
+# 因此这里保持未设置（Lead 依据 build/make/core/board_config.mk 实测修正）。
 
 # ============================================================
 # 动态分区 / super
@@ -144,9 +156,17 @@ BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_PARTITION_LIST := system vendor product
 BOARD_MAIN_SIZE := 6440353792
 
-BOARD_SYSTEM_PARTITION_SIZE := 1862004736
-BOARD_VENDOR_PARTITION_SIZE := 416886784
-BOARD_PRODUCT_PARTITION_SIZE := 413097984
+# AOSP 动态分区镜像尺寸变量名是 BOARD_<PART>IMAGE_PARTITION_SIZE
+# （见 build/make/core/board_config.mk:68-92 / config.mk:985+；旧写法 BOARD_SYSTEM_PARTITION_SIZE
+#  build 系统不认，Lead 已按实测源码改正）。
+BOARD_SYSTEMIMAGE_PARTITION_SIZE := 1862004736
+BOARD_VENDORIMAGE_PARTITION_SIZE := 416886784
+BOARD_PRODUCTIMAGE_PARTITION_SIZE := 413097984
+
+# 逻辑分区文件系统：stock 三个基座实测均 ext4（dumpe2fs -h；无 metadata_csum）
+BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 
 # TODO(T2/T4): 上面 3 个 BOARD_<P>_PARTITION_SIZE 取的是 LP 虚拟分区大小
 # （AVB data + hash tree + FEC + 4 KiB 对齐后的值），作为构建上限是安全的；
@@ -181,6 +201,26 @@ BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 4
 
 BOARD_AVB_BOOT_ROLLBACK_INDEX := 0
 BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 3
+# boot 必须是 chained partition（stock: root→boot loc3）；AOSP 只有定义了
+# BOARD_AVB_BOOT_KEY_PATH 才把 boot 变成 chain，否则 boot 的 descriptor 直接进 root、
+# footer 不签名，与 stock 结构不同（build/make/core/Makefile:4944-4947/5004）。
+# 来源: research/phase1/evidence/bootchain/avb/{vbmeta_a.txt,boot_a.txt}；
+#       离线演练 work/p1/avb/test/（6 stages PASS，逐级 verify 退出 0）。
+Q20_AVB_BOOT_KEY ?= $(Q20_AVB_KEY)
+BOARD_AVB_BOOT_KEY_PATH := $(Q20_AVB_BOOT_KEY)
+BOARD_AVB_BOOT_ALGORITHM := SHA256_RSA2048
+
+# root vbmeta rollback index（stock 实测 0；release/OTA 需改为安全补丁时间戳）
+BOARD_AVB_ROLLBACK_INDEX := 0
+# 注意：不要设 BOARD_AVB_SYSTEM/PRODUCT/VENDOR_KEY_PATH —— 它们已分别列在
+# BOARD_AVB_VBMETA_SYSTEM/_VENDOR 里，再设会触发 "Chaining partition ... not supported"；
+# 且 stock 这三个分区的 footer 是 Algorithm NONE（权威 signed descriptor 在子 vbmeta 里）。
+
+# [必补] 空值守卫：Q20_AVB_KEY 未设置时 AOSP 会静默回退 RSA4096 testkey 且不报错
+# （build/make/core/Makefile:4712-4722），导致算法/根 key 与 stock 不符。
+ifeq ($(strip $(Q20_AVB_KEY)),)
+$(error Q20_AVB_KEY is not set: P1 AVB signing requires the AOSP testkey_rsa2048.pem (public sha1 cdbb7717...) or a dedicated dev key; see work/p1/avb/README.md)
+endif
 
 # Phase-1 开发构建用同一个自签 key 签全部 vbmeta（stock 是 3 把不同 key）。
 # → 刷机时必须同时刷 vbmeta/vbmeta_system/vbmeta_vendor，否则链式校验失败。

@@ -51,10 +51,15 @@ BOARD_VAR_TO_PARTITION = {
     "METADATAIMAGE": "metadata",
     "USERDATAIMAGE": "userdata",
     "SYSTEM": "system",
+    "SYSTEMIMAGE": "system",
     "SYSTEM_EXT": "system_ext",
+    "SYSTEM_EXTIMAGE": "system_ext",
     "VENDOR": "vendor",
+    "VENDORIMAGE": "vendor",
     "PRODUCT": "product",
+    "PRODUCTIMAGE": "product",
     "ODM": "odm",
+    "ODMIMAGE": "odm",
     "CACHE": "cache",
     "MISC": "misc",
     "RECOVERY": "recovery",
@@ -759,11 +764,16 @@ def check_board_vars(vars_, tree, gpt, sup, report):
         total = 0
         missing = []
         for p in glist:
-            pv = vars_.get("BOARD_%s_PARTITION_SIZE" % p.upper())
+            # AOSP 动态分区用 BOARD_<PART>IMAGE_PARTITION_SIZE；兼容旧写法
+            pv = vars_.get("BOARD_%sIMAGE_PARTITION_SIZE" % p.upper())
+            pv_name = "BOARD_%sIMAGE_PARTITION_SIZE" % p.upper()
+            if pv is None:
+                pv = vars_.get("BOARD_%s_PARTITION_SIZE" % p.upper())
+                pv_name = "BOARD_%s_PARTITION_SIZE" % p.upper()
             if pv is None:
                 missing.append(p)
                 continue
-            iv = to_int(pv, "BOARD_%s_PARTITION_SIZE" % p.upper(), report)
+            iv = to_int(pv, pv_name, report)
             if iv is not None:
                 total += iv
         if missing:
