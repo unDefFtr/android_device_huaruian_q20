@@ -25,15 +25,26 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
 
 # ============================================================
 # fstab / init
-#   文件名后缀 = ro.hardware = mt6771
-#   实测: logs/a16-los232/lastboot-capture/dmesg-snap-230830.txt:44
-#         Kernel command line: ... androidboot.hardware=mt6771
-#   stock ramdisk 里同时打包了 fstab.mt6771 与 fstab.mt8788 两份（字节相同），
-#   这是 MTK 打包习惯；init 只按 ro.hardware 查找，故本树只提供 mt6771 一份。
+#   文件名后缀 = ro.hardware（MTK 同一份 fstab，两个候选名内容逐字节相同）。
+#
+#   实测证据（两条并不一致，因此两份名字都安装，Phase-1 不赌）：
+#     ① 静态 DTB / boot cmdline: androidboot.hardware=mt6771
+#        (logs/a16-los232/lastboot-capture/dmesg-snap-230830.txt:44)
+#     ② 运行时 getprop: ro.hardware=mt8788、ro.boot.hardware=mt8788，
+#        且 ueventd 解析的是 /ueventd.mt8788.rc（init 无法用 mt6771 覆盖既有值）
+#        (logs/a16-los232/hooks/hook5-logs/loghook/props.final、
+#         logs/a16-los232/lastboot-evidence/01-getprop-20261115-215904.txt、
+#         dmesg:2741/2760；见 research/phase1/01-device-spec.md §4)
+#     → stock ramdisk 同时打包 fstab.mt6771/fstab.mt8788 与
+#       init.recovery.mt6771.rc/init.recovery.mt8788.rc（各自 sha256 相同），
+#       所以两个名字都装不会冲突；漏装任何一份都可能导致 first-stage mount 找不到 fstab。
+#   TODO(设备): 设备在线后 `getprop ro.hardware` + `cat /proc/cmdline` 定案，可删掉多余一份。
 # ============================================================
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/fstab.mt6771:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt6771 \
+    $(DEVICE_PATH)/fstab.mt8788:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt8788 \
     $(DEVICE_PATH)/fstab.mt6771:$(TARGET_COPY_OUT_RAMDISK)/first_stage_ramdisk/fstab.mt6771 \
+    $(DEVICE_PATH)/fstab.mt8788:$(TARGET_COPY_OUT_RAMDISK)/first_stage_ramdisk/fstab.mt8788 \
     $(DEVICE_PATH)/init/init_q20.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.q20.rc
 
 # TODO(T4): first-stage mount 读取 fstab 的准确安装位置（/first_stage_ramdisk/ vs ramdisk 根）
@@ -46,7 +57,6 @@ PRODUCT_COPY_FILES += \
 #   行号见每行注释。其余属性 TODO。
 # ============================================================
 PRODUCT_PROPERTY_OVERRIDES += \
-    ro.hardware=mt6771 \
     ro.board.platform=mt6771 \
     ro.product.board=tb8788p1_64_bsp \
     ro.opengles.version=196610 \
@@ -57,7 +67,11 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.hardware.gatekeeper=trustkernel
 
 # 上面各项依据:
-#   ro.hardware=mt6771              : dmesg:44 androidboot.hardware=mt6771（bootloader 传入，此处显式兜底）
+#   注意：刻意 **不** 覆盖 ro.hardware。stock 的 vendor/build.prop 里也没有 ro.hardware，
+#   它由 init 在 first stage 依 androidboot.hardware / DT 决定（运行时 getprop 实测 mt8788，
+#   而 boot cmdline 静态值为 mt6771 → 两者不一致，见 research/phase1/01-device-spec.md §4）。
+#   本树同时安装 fstab.mt6771 与 fstab.mt8788，故无论 init 解析成哪个都能挂载。
+#   TODO(设备): `getprop ro.hardware` + `getprop ro.boot.hardware` 定案后再决定是否显式覆盖。
 #   ro.board.platform=mt6771        : prop.default:270
 #   ro.product.board=tb8788p1_64_bsp: prop.default:269
 #   ro.opengles.version=196610      : prop.default:160/317（0x30002 = GLES 3.2）
@@ -66,8 +80,12 @@ PRODUCT_PROPERTY_OVERRIDES += \
 #   ro.display.landscape=1          : prop.default:130
 #   ro.hardware.kmsetkey/gatekeeper : prop.default:387-388（TEE=trustkernel）
 
-# ro.vndk.version=30 —— 实测 prop.default:55，但属 A11 vendor 兼容范畴，
-# A16 平台下的正确表达方式待 T5 结论，Phase-1 不写死（TODO(T5)）。
+# ro.vndk.version=30 —— 实测 prop.default:55；T5 结论：A16 仍带 vndk v28–v34 快照，
+# 但 stock vendor/build.prop 没有该属性（只有 ro.vendor.build.version.sdk=30），
+# 设备树必须显式提供，否则 vendor 侧 linker namespace 找不到 v30 快照。
+# TODO(T5-构建验证): 关键仍是构建是否产出 vndk.v30 快照；建议配合
+# PRODUCT_EXTRA_VNDK_VERSIONS := 30，待 LOS 23 构建树实测后定稿。
+PRODUCT_PROPERTY_OVERRIDES += ro.vndk.version=30
 
 # ============================================================
 # PRODUCT_PACKAGES

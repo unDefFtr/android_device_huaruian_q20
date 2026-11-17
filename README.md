@@ -231,7 +231,7 @@ python3 device/huaruian/q20/tools/check_config.py --write-snapshots
 ## 6. 校验结果（当前仓库状态）
 
 ```
-SUMMARY: PASS 35  FAIL 0  WARN 1  SKIP 0  -> OK
+SUMMARY: PASS 36  FAIL 0  WARN 1  SKIP 0  -> OK
 ```
 
 唯一 WARN 是 `prebuilts/Image.gz`、`prebuilts/dtbo.img` 未入库（预期，见 `prebuilts/README.md`）。
@@ -246,3 +246,18 @@ SUMMARY: PASS 35  FAIL 0  WARN 1  SKIP 0  -> OK
 | T5 compat | VNDK/SELinux/APEX/kernel 结论 | B4/B5/F5 |
 | T2 boot-chain | super 槽位语义、vbmeta_vendor 11 MiB 解释、boot header 复核 | F2/F3/F4 |
 | T1 hw-spec | 面板/触摸/传感器/thermal | F6 |
+
+
+---
+
+## 8. Lead 复核修正（Phase-1 收尾，2026-11-17）
+
+设备树骨架由 T6 交付后，Lead 结合 T1/T2/T3/T5 的最终结论做了 3 处修正并纳入版本控制：
+
+| # | 改动 | 依据 |
+|---|---|---|
+| 1 | **新增 `fstab.mt8788`（与 fstab.mt6771 同内容），两份都安装到 `/vendor/etc` 与 `first_stage_ramdisk/`** | 运行时 `getprop` 实测 `ro.hardware=mt8788`/`ro.boot.hardware=mt8788`，而静态 boot cmdline 是 `androidboot.hardware=mt6771`；stock 里两套 fstab/rc 的 sha256 相同。只装一份有 first-stage mount 找不到 fstab 的风险 → 两份都装（`research/phase1/01-device-spec.md` §4）。 |
+| 2 | **删除 `PRODUCT_PROPERTY_OVERRIDES` 里的 `ro.hardware=mt6771`**，改由 init 解析；**新增 `ro.vndk.version=30`** | stock `vendor/build.prop` 本身没有 `ro.hardware`（与 init 决定的行为一致），硬覆盖会掩盖真实解析结果；`ro.vndk.version=30` 在 stock 只存在于 ramdisk `prop.default:55`，设备树必须显式提供（`research/phase1/05-compat.md` §5.3）。 |
+| 3 | **`proprietary-files.txt`（1541 条，T3 产出）纳入版本控制** | 交付要求；文件首部已注明条目来源为 super 基座，可信度判定见 `research/phase1/03-vendor-hal-blobs.md` §9 与 `02-partition-bootchain.md` §0 第 5 条（AVB hashtree 复核后升级为 stock-verified）。 |
+
+校验器在本轮修改后重跑：`SUMMARY: PASS 36  FAIL 0  WARN 1 SKIP 0 -> OK`（新增的 fstab.mt8788 与属性均被检查覆盖）。
