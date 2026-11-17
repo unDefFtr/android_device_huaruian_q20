@@ -1,0 +1,442 @@
+{
+  "backup_lba": 31240191,
+  "current_lba": 1,
+  "disk_guid": "00000000000000000000000000000000",
+  "entries_crc32": "0x66E4D6E6",
+  "entries_crc_ok": true,
+  "entry_size": 128,
+  "first_usable_lba": 34,
+  "generated_from": "backups/gpt_primary.bin",
+  "header_crc32": "0xE191D0D6",
+  "header_crc_ok": true,
+  "header_offset": 4096,
+  "last_usable_lba": 31240183,
+  "num_entries": 128,
+  "partitions": {
+    "ITEMS": {
+      "attributes": 0,
+      "first_lba": 158208,
+      "last_lba": 158463,
+      "offset": 648019968,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "boot_a": {
+      "attributes": 0,
+      "first_lba": 133632,
+      "last_lba": 141823,
+      "offset": 547356672,
+      "sectors": 8192,
+      "size": 33554432
+    },
+    "boot_b": {
+      "attributes": 0,
+      "first_lba": 211456,
+      "last_lba": 219647,
+      "offset": 866123776,
+      "sectors": 8192,
+      "size": 33554432
+    },
+    "boot_para": {
+      "attributes": 0,
+      "first_lba": 8,
+      "last_lba": 263,
+      "offset": 32768,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "cam_vpu1_a": {
+      "attributes": 0,
+      "first_lba": 117760,
+      "last_lba": 121599,
+      "offset": 482344960,
+      "sectors": 3840,
+      "size": 15728640
+    },
+    "cam_vpu1_b": {
+      "attributes": 0,
+      "first_lba": 195584,
+      "last_lba": 199423,
+      "offset": 801112064,
+      "sectors": 3840,
+      "size": 15728640
+    },
+    "cam_vpu2_a": {
+      "attributes": 0,
+      "first_lba": 121600,
+      "last_lba": 125439,
+      "offset": 498073600,
+      "sectors": 3840,
+      "size": 15728640
+    },
+    "cam_vpu2_b": {
+      "attributes": 0,
+      "first_lba": 199424,
+      "last_lba": 203263,
+      "offset": 816840704,
+      "sectors": 3840,
+      "size": 15728640
+    },
+    "cam_vpu3_a": {
+      "attributes": 0,
+      "first_lba": 125440,
+      "last_lba": 129279,
+      "offset": 513802240,
+      "sectors": 3840,
+      "size": 15728640
+    },
+    "cam_vpu3_b": {
+      "attributes": 0,
+      "first_lba": 203264,
+      "last_lba": 207103,
+      "offset": 832569344,
+      "sectors": 3840,
+      "size": 15728640
+    },
+    "dtbo_a": {
+      "attributes": 0,
+      "first_lba": 158464,
+      "last_lba": 160511,
+      "offset": 649068544,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "dtbo_b": {
+      "attributes": 0,
+      "first_lba": 236032,
+      "last_lba": 238079,
+      "offset": 966787072,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "expdb": {
+      "attributes": 0,
+      "first_lba": 392,
+      "last_lba": 5511,
+      "offset": 1605632,
+      "sectors": 5120,
+      "size": 20971520
+    },
+    "flashinfo": {
+      "attributes": 0,
+      "first_lba": 31236088,
+      "last_lba": 31240183,
+      "offset": 127943016448,
+      "sectors": 4096,
+      "size": 16777216
+    },
+    "frp": {
+      "attributes": 0,
+      "first_lba": 5512,
+      "last_lba": 5767,
+      "offset": 22577152,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "gz_a": {
+      "attributes": 0,
+      "first_lba": 129280,
+      "last_lba": 133375,
+      "offset": 529530880,
+      "sectors": 4096,
+      "size": 16777216
+    },
+    "gz_b": {
+      "attributes": 0,
+      "first_lba": 207104,
+      "last_lba": 211199,
+      "offset": 848297984,
+      "sectors": 4096,
+      "size": 16777216
+    },
+    "lk_a": {
+      "attributes": 0,
+      "first_lba": 133376,
+      "last_lba": 133631,
+      "offset": 546308096,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "lk_b": {
+      "attributes": 0,
+      "first_lba": 211200,
+      "last_lba": 211455,
+      "offset": 865075200,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "logo": {
+      "attributes": 0,
+      "first_lba": 81152,
+      "last_lba": 83199,
+      "offset": 332398592,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "md1img_a": {
+      "attributes": 0,
+      "first_lba": 90112,
+      "last_lba": 115711,
+      "offset": 369098752,
+      "sectors": 25600,
+      "size": 104857600
+    },
+    "md1img_b": {
+      "attributes": 0,
+      "first_lba": 167936,
+      "last_lba": 193535,
+      "offset": 687865856,
+      "sectors": 25600,
+      "size": 104857600
+    },
+    "md_udc": {
+      "attributes": 0,
+      "first_lba": 30344,
+      "last_lba": 36129,
+      "offset": 124289024,
+      "sectors": 5786,
+      "size": 23699456
+    },
+    "metadata": {
+      "attributes": 0,
+      "first_lba": 36130,
+      "last_lba": 44321,
+      "offset": 147988480,
+      "sectors": 8192,
+      "size": 33554432
+    },
+    "nvcfg": {
+      "attributes": 0,
+      "first_lba": 5768,
+      "last_lba": 13959,
+      "offset": 23625728,
+      "sectors": 8192,
+      "size": 33554432
+    },
+    "nvdata": {
+      "attributes": 0,
+      "first_lba": 13960,
+      "last_lba": 30343,
+      "offset": 57180160,
+      "sectors": 16384,
+      "size": 67108864
+    },
+    "nvram": {
+      "attributes": 0,
+      "first_lba": 64768,
+      "last_lba": 81151,
+      "offset": 265289728,
+      "sectors": 16384,
+      "size": 67108864
+    },
+    "otp": {
+      "attributes": 0,
+      "first_lba": 31225080,
+      "last_lba": 31236087,
+      "offset": 127897927680,
+      "sectors": 11008,
+      "size": 45088768
+    },
+    "para": {
+      "attributes": 0,
+      "first_lba": 264,
+      "last_lba": 391,
+      "offset": 1081344,
+      "sectors": 128,
+      "size": 524288
+    },
+    "persist": {
+      "attributes": 0,
+      "first_lba": 51200,
+      "last_lba": 63487,
+      "offset": 209715200,
+      "sectors": 12288,
+      "size": 50331648
+    },
+    "proinfo": {
+      "attributes": 0,
+      "first_lba": 64000,
+      "last_lba": 64767,
+      "offset": 262144000,
+      "sectors": 768,
+      "size": 3145728
+    },
+    "protect1": {
+      "attributes": 0,
+      "first_lba": 44322,
+      "last_lba": 46369,
+      "offset": 181542912,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "protect2": {
+      "attributes": 0,
+      "first_lba": 46370,
+      "last_lba": 49151,
+      "offset": 189931520,
+      "sectors": 2782,
+      "size": 11395072
+    },
+    "scp_a": {
+      "attributes": 0,
+      "first_lba": 115968,
+      "last_lba": 117503,
+      "offset": 475004928,
+      "sectors": 1536,
+      "size": 6291456
+    },
+    "scp_b": {
+      "attributes": 0,
+      "first_lba": 193792,
+      "last_lba": 195327,
+      "offset": 793772032,
+      "sectors": 1536,
+      "size": 6291456
+    },
+    "sec1": {
+      "attributes": 0,
+      "first_lba": 63488,
+      "last_lba": 63999,
+      "offset": 260046848,
+      "sectors": 512,
+      "size": 2097152
+    },
+    "seccfg": {
+      "attributes": 0,
+      "first_lba": 49152,
+      "last_lba": 51199,
+      "offset": 201326592,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "spmfw_a": {
+      "attributes": 0,
+      "first_lba": 115712,
+      "last_lba": 115967,
+      "offset": 473956352,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "spmfw_b": {
+      "attributes": 0,
+      "first_lba": 193536,
+      "last_lba": 193791,
+      "offset": 792723456,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "sspm_a": {
+      "attributes": 0,
+      "first_lba": 117504,
+      "last_lba": 117759,
+      "offset": 481296384,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "sspm_b": {
+      "attributes": 0,
+      "first_lba": 195328,
+      "last_lba": 195583,
+      "offset": 800063488,
+      "sectors": 256,
+      "size": 1048576
+    },
+    "super": {
+      "attributes": 0,
+      "first_lba": 239616,
+      "last_lba": 1812479,
+      "offset": 981467136,
+      "sectors": 1572864,
+      "size": 6442450944
+    },
+    "tee_a": {
+      "attributes": 0,
+      "first_lba": 160512,
+      "last_lba": 161791,
+      "offset": 657457152,
+      "sectors": 1280,
+      "size": 5242880
+    },
+    "tee_b": {
+      "attributes": 0,
+      "first_lba": 238080,
+      "last_lba": 239615,
+      "offset": 975175680,
+      "sectors": 1536,
+      "size": 6291456
+    },
+    "userdata": {
+      "attributes": 0,
+      "first_lba": 1812480,
+      "last_lba": 31225079,
+      "offset": 7423918080,
+      "sectors": 29412600,
+      "size": 120474009600
+    },
+    "vbmeta_a": {
+      "attributes": 0,
+      "first_lba": 83200,
+      "last_lba": 85247,
+      "offset": 340787200,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "vbmeta_b": {
+      "attributes": 0,
+      "first_lba": 161792,
+      "last_lba": 163839,
+      "offset": 662700032,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "vbmeta_system_a": {
+      "attributes": 0,
+      "first_lba": 85248,
+      "last_lba": 87295,
+      "offset": 349175808,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "vbmeta_system_b": {
+      "attributes": 0,
+      "first_lba": 163840,
+      "last_lba": 165887,
+      "offset": 671088640,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "vbmeta_vendor_a": {
+      "attributes": 0,
+      "first_lba": 87296,
+      "last_lba": 90111,
+      "offset": 357564416,
+      "sectors": 2816,
+      "size": 11534336
+    },
+    "vbmeta_vendor_b": {
+      "attributes": 0,
+      "first_lba": 165888,
+      "last_lba": 167935,
+      "offset": 679477248,
+      "sectors": 2048,
+      "size": 8388608
+    },
+    "vendor_boot_a": {
+      "attributes": 0,
+      "first_lba": 141824,
+      "last_lba": 158207,
+      "offset": 580911104,
+      "sectors": 16384,
+      "size": 67108864
+    },
+    "vendor_boot_b": {
+      "attributes": 0,
+      "first_lba": 219648,
+      "last_lba": 236031,
+      "offset": 899678208,
+      "sectors": 16384,
+      "size": 67108864
+    }
+  },
+  "sector_size": 4096
+}

@@ -1,0 +1,10 @@
+# Q20 device tree — files that must never be committed
+*.img
+*.bin
+*.pem
+*.key
+hwparam.json
+out/
+__pycache__/
+*.pyc
+.DS_Store

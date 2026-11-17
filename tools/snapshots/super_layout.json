@@ -1,0 +1,193 @@
+{
+  "block_device": {
+    "alignment": 4096,
+    "first_logical_sector": 2048,
+    "flags": 0,
+    "name": "super",
+    "size": 6442450944
+  },
+  "generated_from": "backups/super.img",
+  "geometry": {
+    "logical_block_size": 4096,
+    "metadata_max_size": 65536,
+    "metadata_slot_count": 3
+  },
+  "groups": {
+    "cow": {
+      "flags": 0,
+      "max_size": 0
+    },
+    "default": {
+      "flags": 0,
+      "max_size": 0
+    },
+    "main_a": {
+      "flags": 0,
+      "max_size": 6440353792
+    }
+  },
+  "header_checksum_ok": true,
+  "header_flags": 1,
+  "header_size": 256,
+  "metadata_version": "10.2",
+  "partitions": {
+    "product_a": {
+      "attributes": 5,
+      "bytes": 413097984,
+      "extents": [
+        {
+          "num_sectors": 806832,
+          "target_data": 2048,
+          "target_source": 0,
+          "target_type": 0
+        }
+      ],
+      "group": "main_a",
+      "num_extents": 1,
+      "num_sectors": 806832
+    },
+    "product_a-cow": {
+      "attributes": 0,
+      "bytes": 81158144,
+      "extents": [
+        {
+          "num_sectors": 158512,
+          "target_data": 5259840,
+          "target_source": 0,
+          "target_type": 0
+        }
+      ],
+      "group": "cow",
+      "num_extents": 1,
+      "num_sectors": 158512
+    },
+    "system_a": {
+      "attributes": 5,
+      "bytes": 1862004736,
+      "extents": [
+        {
+          "num_sectors": 3037576,
+          "target_data": 1634304,
+          "target_source": 0,
+          "target_type": 0
+        },
+        {
+          "num_sectors": 80,
+          "target_data": 808880,
+          "target_source": 0,
+          "target_type": 0
+        },
+        {
+          "num_sectors": 10528,
+          "target_data": 1623776,
+          "target_source": 0,
+          "target_type": 0
+        },
+        {
+          "num_sectors": 254400,
+          "target_data": 4671880,
+          "target_source": 0,
+          "target_type": 0
+        },
+        {
+          "num_sectors": 8,
+          "target_data": 1623768,
+          "target_source": 0,
+          "target_type": 0
+        },
+        {
+          "num_sectors": 33320,
+          "target_data": 4926280,
+          "target_source": 0,
+          "target_type": 0
+        },
+        {
+          "num_sectors": 576,
+          "target_data": 1623192,
+          "target_source": 0,
+          "target_type": 0
+        },
+        {
+          "num_sectors": 300240,
+          "target_data": 4959600,
+          "target_source": 0,
+          "target_type": 0
+        }
+      ],
+      "group": "main_a",
+      "num_extents": 8,
+      "num_sectors": 3636728
+    },
+    "system_a-cow": {
+      "attributes": 0,
+      "bytes": 1707425792,
+      "extents": [
+        {
+          "num_sectors": 3334816,
+          "target_data": 5477720,
+          "target_source": 0,
+          "target_type": 0
+        }
+      ],
+      "group": "cow",
+      "num_extents": 1,
+      "num_sectors": 3334816
+    },
+    "vendor_a": {
+      "attributes": 5,
+      "bytes": 416886784,
+      "extents": [
+        {
+          "num_sectors": 814232,
+          "target_data": 808960,
+          "target_source": 0,
+          "target_type": 0
+        }
+      ],
+      "group": "main_a",
+      "num_extents": 1,
+      "num_sectors": 814232
+    },
+    "vendor_a-cow": {
+      "attributes": 0,
+      "bytes": 30396416,
+      "extents": [
+        {
+          "num_sectors": 59368,
+          "target_data": 5418352,
+          "target_source": 0,
+          "target_type": 0
+        }
+      ],
+      "group": "cow",
+      "num_extents": 1,
+      "num_sectors": 59368
+    }
+  },
+  "slot": 0,
+  "slots": [
+    {
+      "header_ok": true,
+      "num_partitions": 6,
+      "slot": 0,
+      "tables_ok": true,
+      "version": "10.2"
+    },
+    {
+      "header_ok": true,
+      "num_partitions": 6,
+      "slot": 1,
+      "tables_ok": true,
+      "version": "10.2"
+    },
+    {
+      "header_ok": true,
+      "num_partitions": 6,
+      "slot": 2,
+      "tables_ok": true,
+      "version": "10.2"
+    }
+  ],
+  "tables_checksum_ok": true,
+  "tables_size": 832
+}

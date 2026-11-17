@@ -1,0 +1,13 @@
+# Q20 device init additions — Phase-1 placeholder.
+#
+# 这个文件是【占位】：目前没有任何一条能从只读镜像证据推出的、必须由设备树
+# init rc 完成的动作。刻意留空而不是写猜测的 service/symlink，避免掩盖真实缺口。
+#
+# 待补（需要证据）:
+#   TODO(T3): MTK vendor init 需要的 symlink/属性（如 preloader_a/_b by-name 链接，
+#             见 experiments/a16-los232/avb/stockram/init.recovery.mt8788.rc 里
+#             /dev/block/mmcblk0boot0 → by-name/preloader_a 的写法）在 LOS 23 下是否仍需要。
+#   TODO(T2): slot_suffix/slot 由 bootloader 传入（实测 cmdline 有 androidboot.slot_suffix=_a），
+#             无需 rc 处理。
+#   TODO(T4): 若 LOS 23 需要 init 导入 vendor/etc/init 下的 MTK 服务定义，统一由
+#             vendor blob 自带 rc 处理，本文件不重复。
