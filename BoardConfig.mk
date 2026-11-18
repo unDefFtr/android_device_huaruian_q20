@@ -240,3 +240,8 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/fstab.mt6771
 
 # TODO(T2): BOARD_FLASH_BLOCK_SIZE / UFS erase block 未实测，Phase-1 不设。
 # TODO(T1/T2): UFS 逻辑单元与 preloader 槽位（boot1/boot2）不进 GPT，设备树侧无需变量。
+
+# b2 保留 stock vendor 分区（本轮不重建、不刷写 vendor）：产物里的 vendor/ 只有
+# 片段、没有 device manifest，checkvintf 无法通过。设备树显式声明跳过该构建期检查。
+# TODO(P2/b1): 一旦 vendor 由源码重建，删除此行并恢复 checkvintf。
+Q20_SKIP_VENDOR_VINTF_CHECK := true
