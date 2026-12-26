@@ -1,0 +1,16 @@
+--- a/apex/Android.bp
++++ b/apex/Android.bp
+@@ -36,6 +36,13 @@ android_app_certificate {
+     certificate: "com.android.vndk",
+ }
+ 
++apex_vndk {
++    name: "com.android.vndk.v30",
++    defaults: ["vndk-apex-defaults"],
++    vndk_version: "30",
++    system_ext_specific: true,
++}
++
+ apex_vndk {
+     name: "com.android.vndk.v34",
+     defaults: ["vndk-apex-defaults"],

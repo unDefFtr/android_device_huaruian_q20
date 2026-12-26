@@ -5,23 +5,38 @@ platform_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 source_root=${1:-$(pwd)}
 source_root=$(CDPATH= cd -- "$source_root" && pwd)
 
+cd "$source_root"
+
+# repo sync can succeed while leaving a 134-byte LFS pointer on disk.
+echo '94f90645e2067a893e7fa8e4ba9af9db952d87d93a4aac379c58ede83d62f1bd  external/chromium-webview/prebuilt/arm64/webview.apk' | sha256sum -c -
+
 apply() {
     project=$1
-    patch=$2
-    repo_dir=$source_root/$project
-    if [ ! -d "$repo_dir/.git" ] && [ ! -f "$repo_dir/.git" ]; then
+    patch=$platform_dir/patches/$2
+    if [ ! -e "$project/.git" ]; then
         echo "missing repo checkout: $project" >&2
         exit 1
     fi
-    git -C "$repo_dir" apply --check "$platform_dir/patches/$patch"
-    git -C "$repo_dir" apply "$platform_dir/patches/$patch"
+    if git -C "$project" apply --reverse --check "$patch" 2>/dev/null; then
+        return
+    fi
+    if [ "$phase" = check ]; then
+        git -C "$project" apply --check "$patch"
+    else
+        git -C "$project" apply "$patch"
+    fi
 }
 
-apply packages/modules/Connectivity 01-connectivity.patch
-apply packages/modules/Bluetooth 02-bluetooth-mt6771.patch
-apply frameworks/native 03-libgui.patch
-apply frameworks/av 04-audio.patch
-apply system/core 05-init-cgroups.patch
-apply system/core 06-init-fs_mgr.patch
-apply build/make 07-build-vintf.patch
-apply prebuilts/vndk/v30 08-vndk30.patch
+# Preflight all independent changes before modifying any project.
+for phase in check apply; do
+    apply packages/modules/Connectivity 01-connectivity.patch
+    apply packages/modules/Bluetooth 02-bluetooth-mt6771.patch
+    apply frameworks/native 03-libgui.patch
+    apply frameworks/av 04-audio.patch
+    apply system/core 05-init-cgroups.patch
+    apply system/core 06-init-fs_mgr.patch
+    apply build/make 07-build-vintf.patch
+    apply prebuilts/vndk/v30 08-vndk30.patch
+    apply packages/modules/vndk 09-vndk30-apex.patch
+    apply build/make 10-gsi-skip-mount.patch
+done

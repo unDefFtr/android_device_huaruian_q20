@@ -1,0 +1,13 @@
+--- a/target/product/gsi/Android.bp
++++ b/target/product/gsi/Android.bp
+@@ -26,6 +26,10 @@ filegroup {
+ 
+ prebuilt_etc {
+     name: "gsi_skip_mount.cfg",
++    enabled: select(soong_config_variable("gsi", "device_skip_mount_config"), {
++        true: false,
++        default: true,
++    }),
+     filename: "skip_mount.cfg",
+     src: "gsi_skip_mount.cfg",
+ 

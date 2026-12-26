@@ -1,23 +1,45 @@
-# 平台开发 · LineageOS 23.2
+# D14-S · LineageOS 23.2 平台构建
 
-基线 [LineageOS/android](https://github.com/LineageOS/android/tree/84e40f4b7f32360505019b1fc468392766e5003c) 和 Android 16。`lineage.locked.xml` 固定项目提交，另含 Android 12 发布的 VNDK 30 快照。用支持 standalone manifest 的新版 repo、Git LFS 和 Linux Android 构建环境。不要把设备仓根当作 Android 源码根。
+目标是从源码生成 `system.img`、`product.img`，**不是 D14 安装包**。不要拿普通 `m` 输出覆盖分区。历史发行版见设备仓 `d14` 标签和 `release/`，不得用旧镜像或旧 `out/` 填补平台依赖。
 
-在空目录执行，`Q20_TREE` 为已检出的设备仓绝对路径，`INPUTS` 为私有 D14 输入包，`DTBO` 为对应独立 DTBO 分区文件：
+## 干净检出
+
+先设置 `OEM_BOOT`、`OEM_DTBO`，指向有权使用的原厂全分区文件，见 [预编译件](../prebuilts/README.md)。Lineage 的构建图在编译平台模块时也会请求内核；`m nothing` 不能验证这两个文件。生成后只需 `prebuilts/` 下的两个输出，构建阶段不挂载原厂镜像。
+
+使用 Linux x86_64 Android 构建环境、Bash、Python 3、Git LFS、repo（验证版本 2.73）。`Q20_TREE` 是已检出 `lineage-23.2` 的设备仓绝对路径。下列命令在新的 Android 工作目录执行，固定设备仓提交和 [上游基线](https://github.com/LineageOS/android/tree/84e40f4b7f32360505019b1fc468392766e5003c)；`lineage.locked.xml` 也锁定了额外的 VNDK 30 快照。
 
 ```bash
-repo init --standalone-manifest -u "file://$Q20_TREE/platform/lineage.locked.xml" --git-lfs
-repo sync -j4
-git clone --no-local "$Q20_TREE" device/huaruian/q20
-device/huaruian/q20/platform/apply-patches.sh "$PWD"
-# 按设备仓 prebuilts/README.md 在新设备树中提取并校验 Image.gz 和 dtbo.img。
-echo '94f90645e2067a893e7fa8e4ba9af9db952d87d93a4aac379c58ede83d62f1bd  external/chromium-webview/prebuilt/arm64/webview.apk' | sha256sum -c -
+# 如尚未安装 Git LFS 过滤器，在构建账户下执行一次：
+git lfs install --skip-repo
+repo init --standalone-manifest -u "file://$Q20_TREE/platform/lineage.locked.xml" --git-lfs --depth=1
+repo sync -j4 --no-tags
+git clone --no-local --branch lineage-23.2 "$Q20_TREE" device/huaruian/q20
+q20=device/huaruian/q20
+python3 "$q20/tools/prepare_prebuilts.py" "$OEM_BOOT" "$OEM_DTBO"
+python3 "$q20/tools/check_config.py" --quiet
+"$q20/platform/apply-patches.sh" "$PWD"
+```
+
+`repo sync` 成功不代表 LFS 已展开。补丁入口先验证 ARM64 WebView，再对整组补丁预检，已应用的跳过。若 APK 仍是指针，先确认 `git lfs env` 已配置过滤器，在 `external/chromium-webview/prebuilt/arm64` 执行 `git lfs pull --include webview.apk`，然后重新运行补丁入口。不要删掉 WebView 来绕过构建失败。
+
+## 平台目标
+
+```bash
 export Q20_AVB_KEY=external/avb/test/data/testkey_rsa2048.pem
 source build/envsetup.sh
 lunch lineage_q20 bp4a userdebug
-m fec delta_generator aprotoc zip2zip signapk
+m nothing
 m systemimage productimage
 ```
 
-补丁只用于干净检出：Connectivity 4.14、MT6771 Bluetooth、双 ABI libgui、音频空区间、旧内核 cgroup、TrustKernel 等待与加密格式化失败保护、构建期 vendor 片段检查及 VNDK Blueprint。缺失 cgroup 控制器时启动可继续，不能假定完整资源隔离。上游源码、补丁和预编译库沿用各项目许可证，VNDK 的构建描述兼容修改不免除原 NOTICE 义务。
+`m nothing` 只验证产品配置和构建图。镜像验收还需核对 `out/target/product/q20/` 下 `system/system_ext/apex/com.android.vndk.v30.apex`、`product/app/webview/webview.apk` 和两张实际镜像，再用另一个空 `OUT_DIR` 复建。调试用 `userdebug` 和公开测试密钥不得用于生产。不要传 `ALLOW_MISSING_DEPENDENCIES` 或关闭 ABI/SELinux 检查。
 
-`m` 是平台开发入口，并非历史发行配方。未从零验证平台全量编译；普通 Android 产物没有自动合成的 MTK boot v2、完整 vendor、历史软件 KeyMint 服务及展开重签的 APEX 等二次组装内容，不可直接刷入。复现 D14 必须按设备仓 README 使用锁定输入。不要将未验证的新平台镜像替换进该基线。
+## 与 D14 的边界
+
+- 默认 GSI `skip_mount.cfg` 会跳过真实 `/product`，且与设备安装路径冲突。仅在产品提供自有规则时关闭该 GSI 模块，Q20 仅跳过 `/system_ext`。
+- 物理 D12 到 D14 的 vendor 文件差异仅有 `powerscntbl.xml` 和 Power HAL；从原厂重建时还须保留前摄属性、两个 fstab、两份 init 对 userdata 的保护、KeyMint 声明和策略变更。保留 `q20_d12_b` 目录名是为了兼容已有加密卷，不是依赖 D12 镜像。
+- 不复制旧诊断 init、vold、libselinux、引导跟踪服务或含主机路径的 VINTF 矩阵。历史平台 boot 是无 DTB 的 v0，D14 是带 MTK DT 表的 v2；后续须独立验证首阶段 init、LK 参数和 AVB 链。
+
+- 保留 4.14 网络、蓝牙、双 ABI 图形等待、音频空区间、旧内核 cgroup、TrustKernel 等待和加密格式化失败保护。VNDK 30 同时需要 `prebuilts/vndk/v30`、兼容的 Blueprint 和 `packages/modules/vndk/apex` 模块。补丁仅用于本清单，不改变各上游许可或 NOTICE 分发义务。
+- 逻辑镜像容量采用 D14 的 2304 / 640 / 432 MiB（system / product / vendor），不是原厂 A 槽的尺寸。校验器对物理 GPT、组上限及原厂基座加目标槽的静态容量进行检查，未考虑实时快照和碎片，不能用于判断当前设备可否安装。
+- 仅有平台目标不代表已具备 MTK boot v2、完整 OEM vendor、软件 KeyMint 及其 VINTF/SELinux 策略或可安装的 OTA。当前内核仍是基于 OEM 的适配版，独立 DTBO 不可替代嵌入的 DT 表。当前 vendor 检查例外限于不完整的厂商片段，完整 vendor 接入后必须恢复。cgroup 兼容也不代表完整资源隔离。

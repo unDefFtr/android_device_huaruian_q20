@@ -6,8 +6,8 @@
 #
 # check_config.py — Q20 (device/huaruian/q20) static config validator.
 #
-# 只用 python3 标准库。作用：把设备树里声明的数值/分区名，与【本机只读镜像里实测到的
-# 真实分区表】逐项对账；不一致即 FAIL（容差 0）。没有任何网络/设备依赖。
+# 核对物理 GPT、逻辑分区名称与容量。目标槽逻辑镜像可以大于原厂 A 槽，
+# 但必须同时装得下两者。只用 Python 标准库，不访问网络或设备。
 #
 # 数据源（按优先级）：
 #   1) --gpt/--super 显式参数
@@ -705,11 +705,10 @@ def check_board_vars(vars_, tree, gpt, sup, report):
                 break
         if cand:
             actual = lp_base[cand]["bytes"]
-            if declared == actual:
-                report.add("PASS", "%s == super(%s)" % (var, cand), "%d B" % declared)
-            else:
-                report.add("FAIL", "%s != super(%s)" % (var, cand),
-                           "board=%d B, super=%d B" % (declared, actual))
+            block_size = sup["geometry"]["logical_block_size"]
+            aligned = block_size > 0 and declared > 0 and declared % block_size == 0
+            report.add("PASS" if aligned else "FAIL", "%s 目标镜像容量与块对齐" % var,
+                       "target=%d B, %s=%d B, block=%d B" % (declared, cand, actual, block_size))
             checked += 1
             continue
 
@@ -765,7 +764,7 @@ def check_board_vars(vars_, tree, gpt, sup, report):
             if iv is not None:
                 total += iv
         if missing:
-            report.add("WARN", "group %s 内分区缺少 BOARD_*_PARTITION_SIZE" % g, ", ".join(missing))
+            report.add("FAIL", "group %s 内分区缺少 BOARD_*_PARTITION_SIZE" % g, ", ".join(missing))
         if gsize is not None:
             if total <= gsize:
                 report.add("PASS", "sum(%s 分区尺寸) <= %s" % (g, gsize_var),
@@ -784,6 +783,13 @@ def check_board_vars(vars_, tree, gpt, sup, report):
         measured_base = sum(v["bytes"] for v in lp_base.values()
                             if v.get("group") == measured_key)
         if measured:
+            # Physical A/B uses no snapshots. Compare with the measured base,
+            # not with a second identical target and not with transient COW.
+            if gsize is not None and not missing:
+                remaining = gsize - measured_base - total
+                report.add("PASS" if remaining >= 0 else "FAIL",
+                           "原厂基座 + 目标槽镜像 <= %s" % gsize_var,
+                           "base=%d B, target=%d B, remaining=%d B" % (measured_base, total, remaining))
             if measured_base <= measured["max_size"] <= (gpt_super["size"] if gpt_super else measured["max_size"]):
                 report.add("PASS", "实测 super: sum(base partitions) <= group %s <= super" % measured_key,
                            "%d <= %d" % (measured_base, measured["max_size"]))

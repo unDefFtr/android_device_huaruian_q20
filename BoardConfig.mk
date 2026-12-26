@@ -23,6 +23,8 @@ TARGET_BOOTLOADER_BOARD_NAME := tb8788p1_64_bsp
 TARGET_COPY_OUT_SYSTEM := system
 TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_PRODUCT := product
+# device.mk supplies a narrower policy: /product must remain mounted.
+$(call soong_config_set_bool,gsi,device_skip_mount_config,true)
 
 # LK expects a v2 boot image. The embedded DT table is NOT the dtbo partition.
 BOARD_BOOT_HEADER_VERSION := 2
@@ -45,14 +47,15 @@ BOARD_USES_METADATA_PARTITION := true
 AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS := system product vendor boot vbmeta_system vbmeta_vendor vbmeta
 
-# Stock logical partition baseline, not the size of the physical D14 update.
+# Keep the OEM super geometry. Image budgets are for the D14 target slot;
+# the smaller OEM product partition cannot hold the full ARM64 WebView APK.
 BOARD_SUPER_PARTITION_SIZE := 6442450944
 BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_PARTITION_LIST := system vendor product
 BOARD_MAIN_SIZE := 6440353792
-BOARD_SYSTEMIMAGE_PARTITION_SIZE := 1862004736
-BOARD_VENDORIMAGE_PARTITION_SIZE := 416886784
-BOARD_PRODUCTIMAGE_PARTITION_SIZE := 413097984
+BOARD_SYSTEMIMAGE_PARTITION_SIZE := 2415919104
+BOARD_VENDORIMAGE_PARTITION_SIZE := 452984832
+BOARD_PRODUCTIMAGE_PARTITION_SIZE := 671088640
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
