@@ -1,15 +1,18 @@
-平台编译用的两个预编译文件不入库。仅使用合法取得、匹配 128 GB UFS / Himax 固件的分区。`boot.img` 取 `release/inputs.sha256` 对应的适配版（4.14.186，保留 BPF 修复），不是未修正的 OEM 内核。`dtbo.img` 取原厂独立 DTBO 分区头部有效表，不是 boot 内嵌 DT 表。
+# Q20 平台预编译件
 
-在设备树根执行：
+只使用有权使用的原厂 Android 11 UFS 128 GB / Himax 固件。`tools/prepare_prebuilts.py` 校验完整 `boot_a` 和 `dtbo_a` 分区 SHA-256，提取内核、恢复 MTK ALPS05247589 之前的 BPF ARRAY 更新行为，并截取独立 DTBO 表。它不读取旧 ROM，不生成或修改可刷 boot，不使用签名密钥。原厂 ramdisk 和 boot 内嵌 DT 表不是这里的 DTBO。
+
+从设备仓根执行，两个参数为外部文件路径：
 
 ```sh
-mkdir -p prebuilts
-dd if="$INPUTS/boot.img" of=prebuilts/Image.gz iflag=skip_bytes,count_bytes skip=2048 count=9674153
-dd if="$DTBO" of=prebuilts/dtbo.img iflag=count_bytes count=46521
-sha256sum -c <<'EOF'
-abfb22c5a29256d04e6ca1b7bd4196d5658b23a3fd615b3ce6e49c0122a4fe93  prebuilts/Image.gz
-b693160653edf74c4c757c70efeecee1f494bdab60777aa527e34e75430252b8  prebuilts/dtbo.img
-EOF
+python3 tools/prepare_prebuilts.py "$OEM_BOOT" "$OEM_DTBO"
 ```
 
-仅构建 D14 发行包无需执行此步骤；OTA 不更新 DTBO。
+脚本验证适配后的**未压缩内核**与 D14 一致。gzip 字节可能随 zlib 版本变化。Python 3.14 / zlib 1.4 的参考输出：
+
+```text
+abfb22c5a29256d04e6ca1b7bd4196d5658b23a3fd615b3ce6e49c0122a4fe93  Image.gz
+b693160653edf74c4c757c70efeecee1f494bdab60777aa527e34e75430252b8  dtbo.img
+```
+
+两份输出不入 Git。重复运行不会覆盖不同内容；切换固件或工具链前另存旧文件。此流程仍依赖 OEM 预编译内核，不是从内核源码构建。
