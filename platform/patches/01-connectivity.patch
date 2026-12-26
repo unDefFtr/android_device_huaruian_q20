@@ -123,6 +123,17 @@ index 70991eb..9bd9662 100644
  
      V2("prog_clatd_schedcls_egress4_clat_rawip",  S_IFREG|0440, PROG);
      V2("prog_clatd_schedcls_ingress6_clat_rawip", S_IFREG|0440, PROG);
+diff --git a/staticlibs/native/bpfmapjni/Android.bp b/staticlibs/native/bpfmapjni/Android.bp
+--- a/staticlibs/native/bpfmapjni/Android.bp
++++ b/staticlibs/native/bpfmapjni/Android.bp
+@@ -34,6 +34,7 @@ cc_library_static {
+     whole_static_libs: [
+         "libtcutils",
+     ],
++    stl: "libc++_static",
+     cflags: [
+         "-Wall",
+         "-Werror",
 diff --git a/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp b/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
 index 055caa2..eb0e0f5 100644
 --- a/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
