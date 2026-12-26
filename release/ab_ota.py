@@ -31,6 +31,9 @@ def digest(path):
 
 
 def load_tools(work):
+    # upb randomizes map iteration. D14 signed the streaming entry first;
+    # Python's protobuf writer preserves insertion order for this map.
+    os.environ['PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION'] = 'python'
     # Generate bindings for the exact checked-out schema, not a stale pb2 file.
     sp.run(['aprotoc', '-I', TOOLS, '-I', ENGINE, '--python_out', work,
             TOOLS/'ota_metadata.proto', ENGINE/'update_metadata.proto'], check=True)
@@ -124,7 +127,9 @@ def package(tools, work, output, meta, payload, props):
             bundle.write(file, file.name)
         bundle.write(KEY.with_suffix('.x509.pem'), 'META-INF/com/android/otacert')
     try:
-        tools.FinalizeMetadata(meta, str(unsigned), str(output), package_key=str(KEY))
+        properties = (tools.StreamingPropertyFiles(), tools.AbOtaPropertyFiles())
+        tools.FinalizeMetadata(meta, str(unsigned), str(output),
+                               needed_property_files=properties, package_key=str(KEY))
     finally:
         tools.common.Cleanup()
     with zipfile.ZipFile(output) as bundle:
