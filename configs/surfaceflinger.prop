@@ -1,0 +1,4 @@
+# Target N+2 at the stock 8.3 ms SF phase. Reserve the remaining 60 Hz
+# interval for the HIDL composer, which lacks expected-present support.
+debug.sf.phase_offset_threshold_for_next_vsync_ns=8300000
+debug.sf.hwc.min.duration=8366667

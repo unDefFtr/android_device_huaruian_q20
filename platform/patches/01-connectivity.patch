@@ -1,0 +1,226 @@
+diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
+index 2388647..555af73 100644
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -1136,6 +1136,15 @@ static int loadCodeSections(ElfObject& elfObj, vector<codeSection>& cs, const st
+                     continue;
+                 }
+                 ALOGE("non-optional program %s failed to load.", cs[i].prog_def->name());
++                // Q20 4.14-kernel port: a mandatory mainline program selected
++                // by its bpf_prog_def kernel range can still be rejected by the
++                // older 4.14 verifier/helper set - that is exactly what the
++                // TrebleDroid [GSI] patch works around with "[GSI] non-optional
++                // program %s failed to load -- continuing anyway". On pre-4.19
++                // kernels treat it as a degraded capability: keep the other
++                // programs pinned so loading can finish and bpf.progs_loaded=1
++                // can be set. Newer kernels keep the original fatal behaviour.
++                if (!isAtLeastKernelVersion(4, 19)) continue;
+             }
+         }
+ 
+@@ -1619,16 +1628,32 @@ static int doLoad(char** argv, char * const envp[]) {
+ 
+     // V bumps the kernel requirement up to 4.19
+     // see also: //system/netd/tests/kernel_test.cpp TestKernel419
++    //
++    // Q20 (MT8788) 4.14-kernel port: a V+ userspace has to run on this OEM
++    // 4.14.186 kernel, so a hard failure here would reboot the device before
++    // userspace can start (netbpfload.35rc uses
++    // 'reboot_on_failure reboot,bpfloader-failed'). Degrade instead of abort.
++    //
++    // This is safe because the loader is already gated per program/map:
++    // loadCodeSections() skips any bpf_prog_def whose [min_kver, max_kver)
++    // does not contain the running kernel, and prepareLoadMaps() does the same
++    // for bpf_map_def (also dropping BPF_F_MMAPABLE below 5.10 and
++    // approximating DEVMAP/DEVMAP_HASH). On 4.14 only the 4.14/4.9 program
++    // variants are loaded; 4.19+/5.4+/5.10+ variants are never loaded. Control
++    // then reaches /system/bin/bpfloader and finally the 'netbpfload done'
++    // re-exec, which sets bpf.progs_loaded=1 (see main()), so netd can start.
+     if (isAtLeastV && !isAtLeastKernelVersion(4, 19)) {
+-        ALOGE("Android V requires kernel 4.19.");
+-        return 5;
++        ALOGE("Android V requires kernel 4.19 (kernelVer=%07x), continuing "
++              "with the 4.14 capability set.", kernelVer);
+     }
+ 
+     // 25Q2 bumps the kernel requirement up to 5.4
+     // see also: //system/netd/tests/kernel_test.cpp TestKernel54
++    // Q20 4.14-kernel port: same reasoning as the V/4.19 gate above - log and
++    // keep going, the per-program kernel version gating does the filtering.
+     if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4)) {
+-        ALOGE("Android 25Q2 requires kernel 5.4.");
+-        return 6;
++        ALOGE("Android 25Q2 requires kernel 5.4 (kernelVer=%07x), continuing "
++              "with the 4.14 capability set.", kernelVer);
+     }
+ 
+     // 25Q4 bumps the kernel requirement up to 5.10
+diff --git a/bpf/netd/BpfHandler.cpp b/bpf/netd/BpfHandler.cpp
+index 7367ec5..26b181d 100644
+--- a/bpf/netd/BpfHandler.cpp
++++ b/bpf/netd/BpfHandler.cpp
+@@ -96,14 +96,12 @@ static Status initPrograms(const char* cg2_path) {
+         return Status("U+ platform with cg2_path != /sys/fs/cgroup is unsupported");
+     }
+ 
+-    // V bumps the kernel requirement up to 4.19
+-    if (isAtLeastV && !isAtLeastKernelVersion(4, 19)) {
+-        return Status("V+ platform with kernel version < 4.19.0 is unsupported");
+-    }
+-
+-    // 25Q2 bumps the kernel requirement up to 5.4
++    // Match NetBpfLoad's 4.14 capability set on Q20. The program, map and
++    // cgroup checks below remain mandatory for every supported kernel hook.
+     if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4)) {
+-        return Status("25Q2+ platform with kernel version < 5.4.0 is unsupported");
++        ALOGW("Using legacy kernel BPF hooks on Android 25Q2+");
++    } else if (isAtLeastV && !isAtLeastKernelVersion(4, 19)) {
++        ALOGW("Using 4.14 BPF hooks on Android V+");
+     }
+ 
+     unique_fd cg_fd(open(cg2_path, O_DIRECTORY | O_RDONLY | O_CLOEXEC));
+diff --git a/bpf/progs/netd.c b/bpf/progs/netd.c
+index 07c88fc..69f625d 100644
+--- a/bpf/progs/netd.c
++++ b/bpf/progs/netd.c
+@@ -101,6 +101,12 @@ DEFINE_BPF_MAP_EXT(local_net_access_map, LPM_TRIE, LocalNetAccessKey, bool, 1000
+                    AID_ROOT, AID_NET_BW_ACCT, 0060, "net_shared", DEFAULT_BPF_PIN_SUBDIR,
+                    BPFLOADER_MAINLINE_25Q2_VERSION, BPFLOADER_MAX_VER, 0)
+ 
++// Linux 4.14 can look up LPM prefixes but cannot enumerate them. Keep a
++// per-boot key index for the exclusive writer, not a second packet filter.
++DEFINE_BPF_MAP_EXT(local_net_access_keys, HASH, LocalNetAccessKey, bool, -1000,
++                   AID_ROOT, AID_NET_BW_ACCT, 0060, "net_shared", DEFAULT_BPF_PIN_SUBDIR,
++                   BPFLOADER_MAINLINE_25Q2_VERSION, BPFLOADER_MAX_VER, 0)
++
+ // not preallocated
+ DEFINE_BPF_MAP_EXT(local_net_blocked_uid_map, HASH, uint32_t, bool, -1000,
+                    AID_ROOT, AID_NET_BW_ACCT, 0060, "net_shared", DEFAULT_BPF_PIN_SUBDIR,
+diff --git a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp b/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
+index 70991eb..9bd9662 100644
+--- a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
++++ b/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
+@@ -115,14 +115,20 @@ static void verifyClatPerms() {
+ 
+     V("/sys/fs/bpf", S_IFDIR|S_ISVTX|0777, ROOT, ROOT, "fs_bpf", DIR);
+ 
+-    V("/sys/fs/bpf/net_shared", S_IFDIR|01777, ROOT, ROOT, "fs_bpf_net_shared", DIR);
++    // Q20's 4.14 bpffs applies the filesystem label to both the directory and
++    // its pinned objects. Require the exact label for the running kernel.
++    const char* sharedContext = bpf::isKernelVersion(4, 14)
++            ? "u:object_r:fs_bpf:s0" : "u:object_r:fs_bpf_net_shared:s0";
++    verifyPerms("/sys/fs/bpf/net_shared", S_IFDIR|01777, AID_ROOT, AID_ROOT,
++                sharedContext, VERIFY_DIR);
+ 
+     // pre-U we do not have selinux privs to getattr on bpf maps/progs
+     // so while the below *should* be as listed, we have no way to actually verify
+     if (!modules::sdklevel::IsAtLeastU()) return;
+ 
+ #define V2(path, md, vtype) \
+-    V("/sys/fs/bpf/net_shared/" path, (md), ROOT, SYSTEM, "fs_bpf_net_shared", vtype)
++    verifyPerms("/sys/fs/bpf/net_shared/" path, (md), AID_ROOT, AID_SYSTEM, \
++                sharedContext, VERIFY_ ## vtype)
+ 
+     V2("prog_clatd_schedcls_egress4_clat_rawip",  S_IFREG|0440, PROG);
+     V2("prog_clatd_schedcls_ingress6_clat_rawip", S_IFREG|0440, PROG);
+diff --git a/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp b/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
+index 055caa2..eb0e0f5 100644
+--- a/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
++++ b/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
+@@ -14,6 +14,8 @@
+  * limitations under the License.
+  */
+ 
++#include <atomic>
++#include <cstring>
+ #include <errno.h>
+ #include <linux/pfkeyv2.h>
+ #include <stdint.h>
+@@ -33,6 +35,12 @@ namespace android {
+ 
+ using ::android::base::unique_fd;
+ 
++// SingleWriterBpfMap retains its exclusive fd for the process lifetime.
++// Pinning the key index alongside the trie lets a restarted system_server
++// enumerate and clear even entries left by the previous process.
++static std::atomic<int> localAccessFd{-1};
++static unique_fd localAccessKeys;
++
+ static jint com_android_net_module_util_BpfMap_nativeBpfFdGet(JNIEnv *env, jclass clazz,
+         jstring path, jint mode, jint keySize, jint valueSize) {
+     ScopedUtfChars pathname(env, path);
+@@ -73,6 +81,24 @@ static jint com_android_net_module_util_BpfMap_nativeBpfFdGet(JNIEnv *env, jclas
+         }
+     }
+ 
++    if (mode == (BPF_F_RDONLY | BPF_F_WRONLY) && bpf::isKernelVersion(4, 14) &&
++        !strcmp(pathname.c_str(), "/sys/fs/bpf/netd_shared/map_netd_local_net_access_map")) {
++        unique_fd keys(bpf::mapRetrieveExclusiveRW(
++                "/sys/fs/bpf/netd_shared/map_netd_local_net_access_keys"));
++        if (!keys.ok()) {
++            jniThrowErrnoException(env, "open local access key index", errno);
++            return -1;
++        }
++        if (bpf::bpfGetFdMapType(fd) != BPF_MAP_TYPE_LPM_TRIE ||
++            bpf::bpfGetFdMapType(keys) != BPF_MAP_TYPE_HASH ||
++            bpf::bpfGetFdKeySize(keys) != keySize || bpf::bpfGetFdValueSize(keys) != 1) {
++            jniThrowErrnoException(env, "local access key index layout", EBADFD);
++            return -1;
++        }
++        localAccessKeys = std::move(keys);
++        localAccessFd.store(fd.get());
++    }
++
+     return fd.release();
+ }
+ 
+@@ -81,10 +107,24 @@ static void com_android_net_module_util_BpfMap_nativeWriteToMapEntry(JNIEnv *env
+     ScopedByteArrayRO keyRO(env, key);
+     ScopedByteArrayRO valueRO(env, value);
+ 
++    // Index first, delete last. An interrupted update may leave an extra
++    // index entry but cannot leave an unenumerable access rule.
++    bool inserted = false;
++    if (fd == localAccessFd.load()) {
++        const uint8_t present = 1;
++        inserted = !bpf::writeToMapEntry(localAccessKeys, keyRO.get(), &present, BPF_NOEXIST);
++        if (!inserted && errno != EEXIST) {
++            jniThrowErrnoException(env, "index local access key", errno);
++            return;
++        }
++    }
+     int ret = bpf::writeToMapEntry(static_cast<int>(fd), keyRO.get(), valueRO.get(),
+             static_cast<int>(flags));
+-
+-    if (ret) jniThrowErrnoException(env, "nativeWriteToMapEntry", errno);
++    if (ret) {
++        const int error = errno;
++        if (inserted) bpf::deleteMapEntry(localAccessKeys, keyRO.get());
++        jniThrowErrnoException(env, "nativeWriteToMapEntry", error);
++    }
+ }
+ 
+ static jboolean throwIfNotEnoent(JNIEnv *env, const char* functionName, int ret, int err) {
+@@ -102,7 +142,13 @@ static jboolean com_android_net_module_util_BpfMap_nativeDeleteMapEntry(JNIEnv *
+     // to ENOENT.
+     int ret = bpf::deleteMapEntry(static_cast<int>(fd), keyRO.get());
+ 
+-    return throwIfNotEnoent(env, "nativeDeleteMapEntry", ret, errno);
++    const int error = errno;
++    if (fd == localAccessFd.load() && (ret == 0 || error == ENOENT) &&
++        bpf::deleteMapEntry(localAccessKeys, keyRO.get()) && errno != ENOENT) {
++        jniThrowErrnoException(env, "delete local access key index", errno);
++        return false;
++    }
++    return throwIfNotEnoent(env, "nativeDeleteMapEntry", ret, error);
+ }
+ 
+ static jboolean com_android_net_module_util_BpfMap_nativeGetNextMapKey(JNIEnv *env, jobject self,
+@@ -112,6 +158,7 @@ static jboolean com_android_net_module_util_BpfMap_nativeGetNextMapKey(JNIEnv *e
+     // to the key of the first element.  If key is the last element, -1 is returned and errno is
+     // set to ENOENT.  Other possible errno values are ENOMEM, EFAULT, EPERM, and EINVAL.
+     ScopedByteArrayRW nextKeyRW(env, nextKey);
++    if (fd == localAccessFd.load()) fd = localAccessKeys.get();
+     int ret;
+     if (key == nullptr) {
+         // Called by getFirstKey. Find the first key in the map.

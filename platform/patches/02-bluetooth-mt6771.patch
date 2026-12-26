@@ -1,0 +1,62 @@
+diff --git a/system/gd/hci/controller_impl.cc b/system/gd/hci/controller_impl.cc
+index 69b2294..951d14f 100644
+--- a/system/gd/hci/controller_impl.cc
++++ b/system/gd/hci/controller_impl.cc
+@@ -59,6 +59,7 @@ struct ControllerImpl::impl {
+   }
+ 
+   void Start() {
++    mtk6771_quirks_ = os::GetSystemPropertyBool("bluetooth.core.hci.mtk6771_quirks", false);
+     hci_->RegisterEventHandler(
+             EventCode::NUMBER_OF_COMPLETED_PACKETS,
+             handler_->BindOn(this, &ControllerImpl::impl::NumberOfCompletedPackets));
+@@ -365,6 +366,13 @@ struct ControllerImpl::impl {
+     ErrorCode status = complete_view.GetStatus();
+     log::assert_that(status == ErrorCode::SUCCESS, "Status {}", ErrorCodeText(status));
+     local_supported_commands_ = complete_view.GetSupportedCommands();
++    if (mtk6771_quirks_) {
++      // This firmware advertises octet 18 bit 2, then returns Command Status
++      // UNKNOWN_HCI_COMMAND instead of Command Complete for this optional read.
++      constexpr auto index = static_cast<uint16_t>(OpCodeIndex::READ_DEFAULT_ERRONEOUS_DATA_REPORTING);
++      local_supported_commands_[index / 10] &= ~(1u << (index % 10));
++      log::info("MT6771: ignoring unsupported HCI Read Default Erroneous Data Reporting");
++    }
+   }
+ 
+   void read_local_extended_features_complete_handler(std::promise<void> promise,
+@@ -863,9 +871,24 @@ struct ControllerImpl::impl {
+   }
+ 
+   void le_set_event_mask(uint64_t le_event_mask) {
+-    std::unique_ptr<LeSetEventMaskBuilder> packet = LeSetEventMaskBuilder::Create(le_event_mask);
+-    hci_->EnqueueCommand(std::move(packet),
+-                         handler_->BindOnce(check_complete<LeSetEventMaskCompleteView>));
++    hci_->EnqueueCommand(LeSetEventMaskBuilder::Create(le_event_mask),
++                         handler_->BindOnceOn(this, &impl::le_event_mask_complete, le_event_mask));
++  }
++
++  void le_event_mask_complete(uint64_t requested, CommandCompleteView view) {
++    constexpr uint64_t kLe40Events = 0x1f;
++    auto complete = LeSetEventMaskCompleteView::Create(view);
++    if (mtk6771_quirks_ && complete.IsValid() &&
++        complete.GetStatus() == ErrorCode::UNSUPPORTED_LMP_OR_LL_PARAMETER &&
++        (requested & ~kLe40Events) != 0) {
++      // Retain the LE connection, advertising report and key request events.
++      // Use the regular completion checker on retry so this can happen only once.
++      log::warn("MT6771: LE event mask rejected; retrying with Bluetooth 4.0 events");
++      hci_->EnqueueCommand(LeSetEventMaskBuilder::Create(requested & kLe40Events),
++                           handler_->BindOnce(check_complete<LeSetEventMaskCompleteView>));
++      return;
++    }
++    check_complete<LeSetEventMaskCompleteView>(view);
+   }
+ 
+ #define OP_CODE_MAPPING(name)                                                     \
+@@ -1259,6 +1282,7 @@ struct ControllerImpl::impl {
+   CompletedAclPacketsCallback acl_credits_callback_{};
+   CompletedAclPacketsCallback acl_monitor_credits_callback_{};
+   LocalVersionInformation local_version_information_{};
++  bool mtk6771_quirks_ = false;
+   std::array<uint8_t, 64> local_supported_commands_{};
+   std::vector<uint64_t> extended_lmp_features_array_{};
+   uint16_t acl_buffer_length_{};

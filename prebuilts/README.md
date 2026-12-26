@@ -1,29 +1,15 @@
-# prebuilts/ — 从本机只读备份提取的二进制（不入 Git）
+平台编译用的两个预编译文件不入库。仅使用合法取得、匹配 128 GB UFS / Himax 固件的分区。`boot.img` 取 `release/inputs.sha256` 对应的适配版（4.14.186，保留 BPF 修复），不是未修正的 OEM 内核。`dtbo.img` 取原厂独立 DTBO 分区头部有效表，不是 boot 内嵌 DT 表。
 
-本目录用于放置 BoardConfig.mk 引用的 prebuilt 内核/dtbo 产物。**二进制不进 git**
-（`.gitignore` 已含 `*.img` / `*.bin`；`Image.gz` 也需自行确认不要提交）。
+在设备树根执行：
 
-Phase-1 需要的两个文件（BoardConfig.mk 已引用）：
-
-| 文件 | 来源（实测，只读） | 提取方式 |
-|---|---|---|
-| `Image.gz` | `backups/boot_a.img` 内偏移 2048、长度 9671351（gzip，`1f 8b`） | 见下方命令 |
-| `dtbo.img` | `backups/dtbo_a.img`（dtbo 表 magic `d7b7ab1e`，8 MiB 分区内 total_size 46521） | 直接 `cp backups/dtbo_a.img prebuilts/dtbo.img`（保留 8 MiB 或按 total_size 截断，二者择一需真机构建验证） |
-
-提取命令（只读 `backups/`，只写到本目录；**不要**写 `backups/`）：
-
-```bash
-cd ${Q20_WORKSPACE}
-source work/phase1/env.sh
-# kernel: header v2, kernel file offset = page_size(2048); size=9671351
-dd if=backups/boot_a.img bs=1 skip=2048 count=9671351 of=device/huaruian/q20/prebuilts/Image.gz
-# dtbo
-cp backups/dtbo_a.img device/huaruian/q20/prebuilts/dtbo.img
+```sh
+mkdir -p prebuilts
+dd if="$INPUTS/boot.img" of=prebuilts/Image.gz iflag=skip_bytes,count_bytes skip=2048 count=9674153
+dd if="$DTBO" of=prebuilts/dtbo.img iflag=count_bytes count=46521
+sha256sum -c <<'EOF'
+abfb22c5a29256d04e6ca1b7bd4196d5658b23a3fd615b3ce6e49c0122a4fe93  prebuilts/Image.gz
+b693160653edf74c4c757c70efeecee1f494bdab60777aa527e34e75430252b8  prebuilts/dtbo.img
+EOF
 ```
 
-注意：
-- boot.img 里的 `dtb` 槽位实测是「1 entry 的 dtbo 表」（entry size 110780 B），
-  与独立 `dtbo_a.img`（entry size 46457 B）内容不同。Phase-1 把 `dtbo_a.img` 同时用作
-  dtbo 分区来源；boot 的 dtb 槽位如何装配 `TODO(T2/T4)`。
-- 这些 prebuilt 只保证 boot/dtbo 镜像结构自洽，不代表 A16 可用性（见 BoardConfig.mk
-  Kernel 策略注释与 T5 兼容性结论）。
+仅构建 D14 发行包无需执行此步骤；OTA 不更新 DTBO。

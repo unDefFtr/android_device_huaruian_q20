@@ -1,0 +1,21 @@
+diff --git a/core/Makefile b/core/Makefile
+index b8c4189..9a69064 100644
+--- a/core/Makefile
++++ b/core/Makefile
+@@ -5473,6 +5473,8 @@ check_vintf_vendor_deps := $(filter $(TARGET_OUT_VENDOR)/etc/vintf/% \
+                                     $(TARGET_OUT_VENDOR)/apex/%, \
+                                     $(check_vintf_common_srcs))
+ ifneq ($(strip $(check_vintf_vendor_deps)),)
++# Q20 stages only fragments here; the complete vendor is supplied separately.
++ifeq (,$(Q20_SKIP_VENDOR_VINTF_CHECK))
+ check_vintf_has_vendor := true
+ check_vintf_vendor_log := $(intermediates)/check_vintf_vendor.log
+ check_vintf_all_deps += $(check_vintf_vendor_log)
+@@ -5490,6 +5492,7 @@ $(check_vintf_vendor_log): $(HOST_OUT_EXECUTABLES)/checkvintf $(check_vintf_vend
+ 	       > $@ 2>&1 ) || ( cat $@ && exit 1 ); )
+ $(call declare-1p-target,$(check_vintf_vendor_log))
+ check_vintf_vendor_log :=
++endif # Q20_SKIP_VENDOR_VINTF_CHECK
+ endif # check_vintf_vendor_deps
+ check_vintf_vendor_deps :=
+ 

@@ -10,8 +10,8 @@
 # 真实分区表】逐项对账；不一致即 FAIL（容差 0）。没有任何网络/设备依赖。
 #
 # 数据源（按优先级）：
-#   1) --gpt/--super/--vbmeta 显式参数
-#   2) workspace 根下的实测镜像：
+#   1) --gpt/--super 显式参数
+#   2) --workspace 显式指定的实测镜像目录：
 #        backups/gpt_primary.bin         (GPT 头 + 53 分区项)
 #        backups/super.img              (LP metadata v10.2)
 #        backups/vbmeta_a.img 等         (AVB header/descriptors)
@@ -22,7 +22,7 @@
 # 用法：
 #   python3 device/huaruian/q20/tools/check_config.py
 #   python3 device/huaruian/q20/tools/check_config.py --json
-#   python3 device/huaruian/q20/tools/check_config.py --write-snapshots   # 从实测镜像重生成快照
+#   python3 tools/check_config.py --workspace DIR --write-snapshots
 #
 # 退出码：0 = 无 FAIL（可能有 WARN/SKIP）；1 = 至少一项 FAIL 或解析失败。
 #
@@ -511,18 +511,6 @@ def to_int(value, var_name, report):
 # ---------------------------------------------------------------------------
 # 数据源解析
 # ---------------------------------------------------------------------------
-
-def find_workspace(tree):
-    """从设备树目录向上找含 backups/ 的 workspace 根；找不到返回 None。"""
-    cur = os.path.abspath(tree)
-    for _ in range(8):
-        cur = os.path.dirname(cur)
-        if not cur or cur == "/":
-            break
-        if os.path.isdir(os.path.join(cur, "backups")):
-            return cur
-    return None
-
 
 def _snapshot_path(tree, name):
     return os.path.join(tree, "tools", "snapshots", name)
@@ -1040,7 +1028,7 @@ def check_file_refs(tree, report):
 def check_proprietary_files(tree, report):
     path = os.path.join(tree, "proprietary-files.txt")
     if not os.path.isfile(path):
-        report.add("SKIP", "proprietary-files.txt 不存在", "该文件由 T3 产出，本仓库不提交")
+        report.add("FAIL", "proprietary-files.txt 不存在", "缺少 vendor 文件清单")
         return
     total = 0
     errors = []
@@ -1199,7 +1187,7 @@ def main(argv):
     ap.add_argument("--tree", default=TREE_DEFAULT, help="device tree root (default: script's ../../)")
     ap.add_argument("--gpt", help="path to gpt_primary.bin")
     ap.add_argument("--super", help="path to super.img")
-    ap.add_argument("--vbmeta", help="path to vbmeta_a.img (reserved; auto-detected)")
+    ap.add_argument("--workspace", help="explicit root containing backups/; defaults to tracked snapshots")
     ap.add_argument("--json", action="store_true", help="output JSON")
     ap.add_argument("--write-snapshots", action="store_true",
                     help="regenerate tools/snapshots/*.json from measured images and exit")
@@ -1207,7 +1195,7 @@ def main(argv):
     args = ap.parse_args(argv)
 
     tree = os.path.abspath(args.tree)
-    ws = find_workspace(tree)
+    ws = args.workspace
     report = Report()
 
     if not os.path.isdir(tree):

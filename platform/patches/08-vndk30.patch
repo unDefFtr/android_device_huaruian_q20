@@ -1,0 +1,1264 @@
+diff --git a/arm/Android.bp b/arm/Android.bp
+index f96aafe..319cded 100644
+--- a/arm/Android.bp
++++ b/arm/Android.bp
+@@ -6895,7 +6895,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libaudioroute.so-notice",
+     arch: {
+         arm: {
+             srcs: ["arch-arm-armv7-a-neon/shared/vndk-core/libaudioroute.so"],
+@@ -7005,7 +7004,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcap.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7126,7 +7124,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcrypto.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7166,7 +7163,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcurl.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7228,7 +7224,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libevent.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7249,7 +7244,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexif.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7269,7 +7263,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexpat.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7401,7 +7394,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libhardware_legacy.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7461,7 +7453,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libjpeg.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7482,7 +7473,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_abr.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7502,7 +7492,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_enc.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7522,7 +7511,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-liblz4.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7562,7 +7550,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libmedia_omx.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7647,7 +7634,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libminijail.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7686,7 +7672,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnetutils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7706,7 +7691,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnl.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7727,7 +7711,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpcre2.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7748,7 +7731,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpiex.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7769,7 +7751,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpng.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7790,7 +7771,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpower.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7851,7 +7831,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libspeexresampler.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7871,7 +7850,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libsqlite.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7892,7 +7870,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libssl.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -7999,7 +7976,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_foundation.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8028,7 +8004,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8059,7 +8034,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx_utils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8165,7 +8139,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyalsa.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8186,7 +8159,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyxml2.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8207,7 +8179,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libui.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8301,7 +8272,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libxml2.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8951,7 +8921,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libblas.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8972,7 +8941,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libc++.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -8995,7 +8963,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libcompiler_rt.so-notice",
+     arch: {
+         arm: {
+             srcs: ["arch-arm-armv7-a-neon/shared/vndk-sp/libcompiler_rt.so"],
+@@ -9013,7 +8980,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libcutils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -9081,7 +9047,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhardware.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -9106,7 +9071,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhidlbase.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -9290,7 +9254,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -9316,7 +9279,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutilscallstack.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -9342,7 +9304,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libz.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+diff --git a/arm64/Android.bp b/arm64/Android.bp
+index e2f9a7a..744658f 100644
+--- a/arm64/Android.bp
++++ b/arm64/Android.bp
+@@ -11263,7 +11263,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libaudioroute.so-notice",
+     arch: {
+         arm: {
+             srcs: ["arch-arm-armv8-a/shared/vndk-core/libaudioroute.so"],
+@@ -11417,7 +11416,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcap.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -11619,7 +11617,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcrypto.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -11672,7 +11669,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcurl.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -11756,7 +11752,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libevent.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -11784,7 +11779,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexif.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -11810,7 +11804,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexpat.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12020,7 +12013,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libhardware_legacy.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12113,7 +12105,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libjpeg.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12141,7 +12132,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_abr.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12167,7 +12157,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_enc.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12193,7 +12182,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-liblz4.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12246,7 +12234,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libmedia_omx.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12389,7 +12376,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libminijail.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12440,7 +12426,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnetutils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12466,7 +12451,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnl.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12494,7 +12478,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpcre2.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12522,7 +12505,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpiex.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12550,7 +12532,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpng.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12578,7 +12559,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpower.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12660,7 +12640,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libspeexresampler.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12686,7 +12665,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libsqlite.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12714,7 +12692,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libssl.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12888,7 +12865,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_foundation.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12932,7 +12908,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -12980,7 +12955,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx_utils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -13152,7 +13126,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyalsa.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -13180,7 +13153,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyxml2.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -13208,7 +13180,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libui.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -13356,7 +13327,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libxml2.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14333,7 +14303,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libblas.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14360,7 +14329,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libc++.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14390,7 +14358,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libcompiler_rt.so-notice",
+     arch: {
+         arm: {
+             srcs: ["arch-arm-armv8-a/shared/vndk-sp/libcompiler_rt.so"],
+@@ -14411,7 +14378,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libcutils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14518,7 +14484,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhardware.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14553,7 +14518,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhidlbase.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14822,7 +14786,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutils.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14859,7 +14822,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutilscallstack.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+@@ -14896,7 +14858,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libz.so-notice",
+     arch: {
+         arm: {
+             export_include_dirs: [
+diff --git a/x86/Android.bp b/x86/Android.bp
+index 944139a..edf9e79 100644
+--- a/x86/Android.bp
++++ b/x86/Android.bp
+@@ -6895,7 +6895,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libaudioroute.so-notice",
+     arch: {
+         x86: {
+             srcs: ["arch-x86/shared/vndk-core/libaudioroute.so"],
+@@ -7005,7 +7004,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcap.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7126,7 +7124,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcrypto.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7166,7 +7163,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcurl.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7228,7 +7224,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libevent.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7249,7 +7244,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexif.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7269,7 +7263,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexpat.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7401,7 +7394,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libhardware_legacy.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7461,7 +7453,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libjpeg.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7482,7 +7473,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_abr.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7502,7 +7492,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_enc.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7522,7 +7511,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-liblz4.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7562,7 +7550,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libmedia_omx.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7647,7 +7634,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libminijail.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7686,7 +7672,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnetutils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7706,7 +7691,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnl.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7727,7 +7711,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpcre2.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7748,7 +7731,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpiex.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7769,7 +7751,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpng.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7790,7 +7771,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpower.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7851,7 +7831,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libspeexresampler.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7871,7 +7850,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libsqlite.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7892,7 +7870,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libssl.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -7999,7 +7976,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_foundation.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8028,7 +8004,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8059,7 +8034,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx_utils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8165,7 +8139,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyalsa.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8186,7 +8159,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyxml2.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8207,7 +8179,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libui.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8301,7 +8272,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libxml2.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8951,7 +8921,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libblas.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8972,7 +8941,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libc++.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -8995,7 +8963,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libcompiler_rt.so-notice",
+     arch: {
+         x86: {
+             srcs: ["arch-x86/shared/vndk-sp/libcompiler_rt.so"],
+@@ -9013,7 +8980,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libcutils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -9081,7 +9047,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhardware.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -9106,7 +9071,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhidlbase.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -9290,7 +9254,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -9316,7 +9279,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutilscallstack.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -9342,7 +9304,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libz.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+diff --git a/x86_64/Android.bp b/x86_64/Android.bp
+index a251627..76cfb00 100644
+--- a/x86_64/Android.bp
++++ b/x86_64/Android.bp
+@@ -11263,7 +11263,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libaudioroute.so-notice",
+     arch: {
+         x86: {
+             srcs: ["arch-x86-x86_64/shared/vndk-core/libaudioroute.so"],
+@@ -11417,7 +11416,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcap.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -11619,7 +11617,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcrypto.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -11672,7 +11669,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libcurl.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -11756,7 +11752,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libevent.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -11784,7 +11779,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexif.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -11810,7 +11804,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libexpat.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12020,7 +12013,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libhardware_legacy.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12113,7 +12105,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libjpeg.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12141,7 +12132,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_abr.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12167,7 +12157,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libldacBT_enc.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12193,7 +12182,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-liblz4.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12246,7 +12234,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libmedia_omx.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12389,7 +12376,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libminijail.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12440,7 +12426,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnetutils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12466,7 +12451,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libnl.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12494,7 +12478,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpcre2.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12522,7 +12505,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpiex.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12550,7 +12532,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpng.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12578,7 +12559,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libpower.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12660,7 +12640,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libspeexresampler.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12686,7 +12665,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libsqlite.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12714,7 +12692,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libssl.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12888,7 +12865,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_foundation.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12932,7 +12908,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -12980,7 +12955,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libstagefright_omx_utils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -13152,7 +13126,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyalsa.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -13180,7 +13153,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libtinyxml2.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -13208,7 +13180,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libui.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -13356,7 +13327,6 @@ vndk_prebuilt_shared {
+     vndk: {
+         enabled: true,
+     },
+-    notice: ":vndk-v30-libxml2.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14333,7 +14303,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libblas.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14360,7 +14329,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libc++.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14390,7 +14358,6 @@ vndk_prebuilt_shared {
+         support_system_process: true,
+         private: true,
+     },
+-    notice: ":vndk-v30-libcompiler_rt.so-notice",
+     arch: {
+         x86: {
+             srcs: ["arch-x86-x86_64/shared/vndk-sp/libcompiler_rt.so"],
+@@ -14411,7 +14378,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libcutils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14518,7 +14484,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhardware.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14553,7 +14518,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libhidlbase.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14822,7 +14786,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutils.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14859,7 +14822,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libutilscallstack.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [
+@@ -14896,7 +14858,6 @@ vndk_prebuilt_shared {
+         enabled: true,
+         support_system_process: true,
+     },
+-    notice: ":vndk-v30-libz.so-notice",
+     arch: {
+         x86: {
+             export_include_dirs: [

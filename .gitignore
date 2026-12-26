@@ -11,3 +11,16 @@ __pycache__/
 
 # prebuilt binaries (extracted from stock images; see prebuilts/README.md)
 *.gz
+*.zip
+*.log
+*.pk8
+*.p12
+*.jks
+*.keystore
+*.avbpubkey
+*.apk
+*.apex
+*.so
+.env*
+/inputs/
+/vendor/

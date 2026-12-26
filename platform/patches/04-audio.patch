@@ -1,0 +1,34 @@
+diff --git a/media/libmedia/AudioCapabilities.cpp b/media/libmedia/AudioCapabilities.cpp
+index eba4f32..e4d6438 100644
+--- a/media/libmedia/AudioCapabilities.cpp
++++ b/media/libmedia/AudioCapabilities.cpp
+@@ -40,6 +40,19 @@ const std::vector<Range<int32_t>>&
+ }
+ 
+ int32_t AudioCapabilities::getMaxInputChannelCount() const {
++    // mInputChannelRanges can be empty: an audio codec whose mediaType is not
++    // understood by applyLevelLimits() gets ERROR_CAPABILITIES_UNSUPPORTED and
++    // parseFromInfo() then limits it to channels [0, 0], which
++    // applyLimits()/intersectSortedDistinctRanges() reduce to no range at all
++    // against the platform limit [1, MAX_INPUT_CHANNEL_COUNT]. (MediaCodecList
++    // enumerates every vendor codec at boot, e.g. the MTK 'audio/mpeg-L2' MP2
++    // decoder on an Android 16 platform.)
++    // The 'size() - 1' below underflows for an empty vector (unsigned
++    // arithmetic) and this library is built with unsigned-integer-overflow
++    // sanitization, which turns that underflow into a hard UBSan sub-overflow
++    // abort. There is nothing to iterate; return the same value the
++    // non-aborting underflow path effectively produced.
++    if (mInputChannelRanges.empty()) return 0;
+     int32_t overallMax = 0;
+     for (int i = mInputChannelRanges.size() - 1; i >= 0; i--) {
+         int32_t lmax = mInputChannelRanges[i].upper();
+@@ -51,6 +64,9 @@ int32_t AudioCapabilities::getMaxInputChannelCount() const {
+ }
+ 
+ int32_t AudioCapabilities::getMinInputChannelCount() const {
++    // Same empty-vector case as getMaxInputChannelCount(): avoid the unsigned
++    // underflow in 'size() - 1' and keep the effective result unchanged.
++    if (mInputChannelRanges.empty()) return MAX_INPUT_CHANNEL_COUNT;
+     int32_t overallMin = MAX_INPUT_CHANNEL_COUNT;
+     for (int i = mInputChannelRanges.size() - 1; i >= 0; i--) {
+         int32_t lmin = mInputChannelRanges[i].lower();

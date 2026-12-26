@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 #
-# Q20 (HuaRuiAn, MT8788 / mt6771 family) — Phase-1 minimal product list.
+# Q20 (HuaRuiAn, MT8788 / mt6771 family)
 #
 
 PRODUCT_MAKEFILES := \

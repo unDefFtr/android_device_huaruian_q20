@@ -1,0 +1,33 @@
+--- a/libprocessgroup/processgroup.cpp
++++ b/libprocessgroup/processgroup.cpp
+@@ -756,6 +756,10 @@ int createProcessGroup(uid_t uid, pid_t initialPid, bool memControl) {
+ 
+     std::string cgroup;
+     CgroupGetControllerPath(CGROUPV2_HIERARCHY_NAME, &cgroup);
++    // MTK 4.14 has no unified hierarchy or v2 freezer.
++    if (cgroup.empty()) {
++        return 0;
++    }
+     return createProcessGroupInternal(uid, initialPid, cgroup, true);
+ }
+ 
+--- a/libprocessgroup/setup/cgroup_map_write.cpp
++++ b/libprocessgroup/setup/cgroup_map_write.cpp
+@@ -292,7 +292,7 @@ bool CgroupSetup() {
+ 
+         if (!SetupCgroup(descriptor)) {
+             LOG(ERROR) << "Failed to setup " << name << " cgroup";
+-            return false;
++            continue;
+         }
+     }
+ 
+@@ -307,7 +307,7 @@ bool CgroupSetup() {
+         LOG(INFO) << "Using system/app isolation under: " << cgroup_v2_root;
+         if (!CreateV2SubHierarchy(cgroup_v2_root + "/apps", descriptors) ||
+             !CreateV2SubHierarchy(cgroup_v2_root + "/system", descriptors)) {
+-            return false;
++            LOG(WARNING) << "No cgroup v2 system/app hierarchy";
+         }
+     }
+ 

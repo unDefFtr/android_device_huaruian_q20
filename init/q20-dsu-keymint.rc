@@ -1,0 +1,7 @@
+service q20-dsu-keymint /system/bin/hw/android.hardware.security.keymint-service
+    class early_hal
+    disabled
+    user nobody
+
+on early-fs
+    start q20-dsu-keymint
