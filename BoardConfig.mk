@@ -37,6 +37,13 @@ BOARD_DTB_OFFSET := 0x14000000
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilts/Image.gz
 BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo.img
+BOARD_MKBOOTIMG_ARGS := \
+    --header_version 2 \
+    --kernel_offset 0x00080000 \
+    --ramdisk_offset 0x15000000 \
+    --tags_offset 0x14000000 \
+    --dtb_offset 0x14000000 \
+    --dtb $(DEVICE_PATH)/prebuilts/dtb.img
 
 # Stock GPT geometry. vendor_boot is unused. /metadata maps to md_udc.
 BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432

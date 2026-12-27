@@ -35,6 +35,18 @@ def kernel(boot):
     return compressed.getvalue()
 
 
+def dtb(boot):
+    kernel_size, _, ramdisk_size = struct.unpack_from('<III', boot, 8)
+    page, = struct.unpack_from('<I', boot, 36)
+    dt_size, = struct.unpack_from('<I', boot, 1648)
+    offset = page + ((kernel_size + page - 1) // page) * page
+    offset += ((ramdisk_size + page - 1) // page) * page
+    data = boot[offset:offset + dt_size]
+    if len(data) != dt_size or hashlib.sha256(data).hexdigest() != 'fdf03933390fb17decb3656fbda2a7bd17db9a06bd5e737df7d8831743f4cf9a':
+        raise SystemExit('Unexpected embedded MTK DT table')
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('boot', type=Path, help='complete OEM boot_a partition')
@@ -42,7 +54,12 @@ def main():
     args = parser.parse_args()
     dtbo = checked(args.dtbo, DTBO_SHA)
     table_size, = struct.unpack_from('>I', dtbo, 4)
-    outputs = {'Image.gz': kernel(checked(args.boot, BOOT_SHA)), 'dtbo.img': dtbo[:table_size]}
+    boot = checked(args.boot, BOOT_SHA)
+    outputs = {
+        'Image.gz': kernel(boot),
+        'dtb.img': dtb(boot),
+        'dtbo.img': dtbo[:table_size],
+    }
     for name, data in outputs.items():
         path = OUT / name
         if path.is_symlink() or (path.exists() and path.read_bytes() != data):
