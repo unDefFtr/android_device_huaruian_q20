@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0
+
+prebuilt_etc {
+    name: "q20_vendor_manifest",
+    src: "configs/vintf/manifest.xml",
+    filename_from_src: true,
+    relative_install_path: "vintf",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "q20_odm_manifest_dsds",
+    src: "configs/vintf/odm/manifest_dsds.xml",
+    filename_from_src: true,
+    relative_install_path: "vintf",
+    device_specific: true,
+}
+
+prebuilt_etc {
+    name: "q20_odm_manifest_qsqs",
+    src: "configs/vintf/odm/manifest_qsqs.xml",
+    filename_from_src: true,
+    relative_install_path: "vintf",
+    device_specific: true,
+}
+
+prebuilt_etc {
+    name: "q20_odm_manifest_ss",
+    src: "configs/vintf/odm/manifest_ss.xml",
+    filename_from_src: true,
+    relative_install_path: "vintf",
+    device_specific: true,
+}
+
+prebuilt_etc {
+    name: "q20_odm_manifest_tsts",
+    src: "configs/vintf/odm/manifest_tsts.xml",
+    filename_from_src: true,
+    relative_install_path: "vintf",
+    device_specific: true,
+}

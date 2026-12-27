@@ -2,7 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 DEVICE_PATH := device/huaruian/q20
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
+
+PRODUCT_PACKAGES += \
+    q20_vendor_manifest \
+    q20_odm_manifest_dsds \
+    q20_odm_manifest_qsqs \
+    q20_odm_manifest_ss \
+    q20_odm_manifest_tsts
 
 # Boot cmdline names mt6771; Android reports mt8788. Install both aliases.
 PRODUCT_COPY_FILES += \
