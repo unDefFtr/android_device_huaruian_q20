@@ -1,0 +1,68 @@
+# Q20 Linux 4.14.186 网络兼容性
+
+适用机型为 MT8788 UFS/Himax Q20，Android 11 vendor 接口、FCM 5、VNDK 30。平台为 `lineage-23.2`、Android 16 QPR2、`BP4A.251205.006`，基线由 [lineage.locked.xml](lineage.locked.xml) 固定。
+
+**状态**　旧四字节内核的诊断版曾完成开机并连续稳定 907 秒，但历史统计和接口清理有缺陷。修复后的非诊断版搭配原厂内核已写入 B 槽并完成七分区回读。首次重启出现连续 Preloader 枚举，未取得 Android ADB。尚不能确认新版本启动、B 槽成功标记或网络验收通过。保留 A 槽及旧 B 槽镜像，禁止依据本次结果移除恢复路径。
+
+## 上游选择
+
+审计 [techyminati/fuck-bpf 的 lineage-23.2](https://github.com/techyminati/fuck-bpf/tree/990553ae10efee32d5915c7f098b81a87e76771f) `990553ae10efee32d5915c7f098b81a87e76771f`，以及 `sixteen-qpr2` 的 `03738dbc3cfd7b0b163e4a1e9a7c0ece39fde999`、`seventeen-qpr2` 的 `91ac681019e31bb0ef067b1d8d13f2dd814546c5`，三个分支合计 25 个可达提交。选择与平台分支对应的实现。上游脚本默认执行 `git am --abort`、`git reset --hard` 和 `git clean -fd`，传 `--mb` 时批量 `git am -3`。未运行该脚本。
+
+[camellia 同版移植](https://xdaforums.com/t/rom-16-unofficial-camellia-camellian-lineageos-23-2-09-08-2026.4797310/) 使用 4.14.357 加 5.10 BPF 子系统，不能作为原厂 MTK 4.14.186 支持相同功能的证据。上游 README 中的 4.14 启动记录也未覆盖本机的 ARRAY 写入问题。
+
+| 上游范围 | 取舍和依赖 |
+|---|---|
+| Connectivity 0001–0008、0011 | 针对无 BPF、空 map、宽松初始化、旧统计或版本分流。Q20 保留真实失败和标准 BPF 统计，撤销早期空 map、旁路 LPM 索引和 xt_qtaguid 尝试。 |
+| Connectivity 0009、0010 | `01` 按实际 bpffs 标签验证 CLAT，仅对 4.14.186 放宽 V / 25Q2 最低内核版本。保留加载、attach 和权限错误。0012 的 VPN 热点开关独立于本问题。 |
+| system/bpf、system/netd、DnsResolver | 不采用全局允许加载、cgroup attach 或 DNS helper 失败的处理。沿用平台 loader、libbpf_android、netd 和 NetworkStack 的检测及现有内核分支。 |
+| system/core | 设备已有 `05` 的旧 cgroup 路径和 `06` 的 TrustKernel、加密失败保护。保留，未新增全局 seccomp 或 SELinux 开关。 |
+| kernel/configs、hardware/interfaces | 只选 0007 的 Android R 4.14 文件，`11` 提供 `kernel_config_r_4.14`，`12` 引用它。FCM 5 输出最低 4.14.180。没有修改内核 .config、放宽 S 要求或引入 4.4、4.9、4.19 矩阵。 |
+| frameworks/native、system/apex | `03` 在 `epoll_pwait2` 返回 ENOSYS 时用 `epoll_wait`，保留超时。`13` 在 4.14 用缓冲 loop I/O。 |
+
+采用的上游补丁头保留源提交和作者。设备仓 `45ed919` 保存可回放的修改，平台本地提交包括 Connectivity `a5816a0`、kernel/configs `42ce765`、hardware/interfaces `3ab2e8f` / `b0bdbc0` / `eb3dd71`、frameworks/native `41829e9`、system/apex `d62f97b`、system/sepolicy `24ec7c4` / `551634f`、system/extras `baa2d72`。以设备仓补丁为干净检出的入口，不依赖临时诊断提交。
+
+## 失败路径与实际边界
+
+- `netbpfload` 在 Tethering APEX 中创建并 pin map，旧 ELF 加载器和 libbpf 路径使用相同的类型选择。`BpfHandler` 在 netd 侧挂接程序。`BpfMap` / `BpfMapRO` 和 JNI 按 pin 路径打开，`BpfNetMaps`、NetworkStack、TrafficController 和 NetworkStatsService 消费同一组 map。失败仍由原调用链报告。没有伪造成功、空统计或静默关闭 UID 防火墙。
+- `nativeBpfFdGet` 的 EACCES 与 `network_stack` 读取 `map_netd_configuration_map` 的 AVC 对应。此内核 bpffs 使用统一 `fs_bpf` 标签。`14` 为该域增加目录搜索和文件 getattr/read/write，调整对应 neverallow 例外。由于标签粒度较粗，权限覆盖该标签下通过 DAC 的文件，仍受 map 权限约束。CLAT 保留属主、模式和对象验证。未证明 NAT64/CLAT 端到端可用。
+- 对 A 槽 Recovery 临时匿名 map 直接调用 `bpf()`，LPM 插入成功、`GET_NEXT_KEY` 返回 `-524`、`DELETE_ELEM` 返回 `-38`，随后仍可查到该键。HASH 插入、枚举、删除均成功，删除后查询 `-2`。此处 ENOSYS 来自该类型的删除操作。不能从 Java 异常推断缺少整个 syscall 或所有进程的 seccomp 行为。
+- 4.14.186 的 `map_netd_local_net_access_map` 改用 HASH 做精确增删和清理。4.14 对应的旧 cgroupskb 程序不查询该前缀表，**没有新版局域网最长前缀过滤和 bind 限制**。不把 HASH 视作 LPM 的通用替代。保留已有 cgroup ingress/egress、UID owner、流量统计和符合版本条件的网络程序。其它多键 ARRAY（如 DSCP 策略）没有通用修复，其非零下标更新不保证可用。
+- MTK `ALPS05247589` 在 `array_map_update_elem()` 增加非零下标拒绝。原厂解压偏移 `0x15f344` 是 `28 01 00 35`（`cbnz w8`），历史修改为 `1f 20 03 d5`（`nop`）。这会影响 loader 两元素 ARRAY 自检和运行期更新。A 槽实测带 NOP 的内核将 0、1 分别写成 4640、1，两个写入都返回 0，读回却是 1、0。HASH 对照读回 4640、1。Java 缓存无法证明内核键值正确。
+- `01` 仅为 4.14.186 的 `map_netd_configuration_map` 创建两键 HASH，pin 前验证尺寸并初始化两个零值，分离 UID 规则掩码和 A/B 统计选择。自检只容许此版本写 ARRAY 键 1 返回 EINVAL，记录警告。两种内核均需要独立键。**旧 NOP 不足以修复 ARRAY，能否彻底舍弃它仍待原厂内核实机通过。**
+- 独立的开机问题包括软件 KeyMint 伴随服务注册被拒，以及 `vold` 拒绝原厂 BootControl HIDL 1.1，使启动成功位未写入。`15` + `16`、`device.mk` 和设备策略 `98a76e0` 为调试产品提供软件 KeyMint、SecureClock、SharedSecret 和 RKP。软件实现不提供硬件密钥安全保证。`17` + `18` 接受 1.1 并保留 1.2 专有查询限制，不提前标记成功。旧 `pstore` 曾记录 `vold` 挂载时 `ext4_es_cache_extent` BUG，多个回收样本哈希相同，不能据此给本次重启定因。
+
+## 构建与验收
+
+按 [BUILD.md](BUILD.md) 和 [预编译件说明](../prebuilts/README.md) 在独立检出中准备私有输入。原厂试验给提取和 boot 校验工具同时传 `--stock-kernel`，历史路径保留默认参数。执行 `platform/apply-patches.sh` 后按 `lineage_q20 bp4a userdebug` 构建。以下是本次用到的增量目标，需已有匹配的产品输出。
+
+```bash
+s=out/target/product/q20/system
+m "$s/apex/com.android.tethering.capex" "$s/lib64/libboot_control_client.so" \
+  "$s/bin/vold" "$s/bin/apexd" "$s/lib64/libgui.so" "$s/lib/libgui.so" \
+  "$s/etc/vintf/compatibility_matrix.5.xml" "$s/etc/selinux/plat_file_contexts" \
+  "$s/etc/selinux/plat_sepolicy.cil" system_ext_sepolicy.cil \
+  system_ext_sepolicy_and_mapping.sha256 q20-software-keymint bootctl
+```
+
+18 个补丁已按锁定 SHA 在临时 index 顺序应用，并在当前树反向检查。两种内核的源码 boot v2 均通过打包、签名、DT 表和 ramdisk 校验，交叉指定错误模式会拒绝。实机包使用已验证的 Q20 v2 启动基座，保留原 ramdisk、内嵌 DT 表和 OrangeFox 载荷，替换为 OEM 原始 gzip 流并重新签名。现有 B 槽为工程适配 vendor，未验证整套原封 OEM vendor。
+
+本轮为增量测试镜像，沿用非诊断 system 基座、原有 product 和 vendor。更新上述运行库、KeyMint、策略及摘要、FCM 5、CAPEX 和配对的 service-connectivity odex/vdex，保留属主、模式和 SELinux 标签。`bootctl` 单独编译。解包 `original_apex` 和 `apex_payload.img` 后逐字节比对 loader、libnetd_updatable、libnetworkstats、libservice-connectivity 和两个 Connectivity JAR。`e2fsck -fn`、AVB 链及刷后七分区 SHA-256 均通过。合并旧 vendor 的严格 neverallow 冲突清单与基线相同，仍有历史冲突。`userdebug` 原有 `su`、`backuptool` 域例外保留。
+
+| 实机项目 | 旧四字节内核诊断版 | 原厂内核新镜像 |
+|---|---|---|
+| 开机和稳定性 | B 槽一次 PowerKey 开机，uptime 56–963 秒 `system_server` PID 1207、netd 840、NetworkStack 1649 保持不变，bootanim stopped，Enforcing | 首次重启未获得 ADB，无法确认启动完成、成功位或三次冷启动 |
+| 网络和休眠 | NetworkStatsService 已初始化。Wi-Fi 连接、断开、重连、DHCP、DNS、IPv4 HTTPS 200、休眠唤醒通过。IPv6 HTTPS 失败 | 未验证 |
+| 统计、权限和规则 | 应用 HTTPS 200，拒绝时超时且对照进程 200，恢复后 200。实时 UID 计数增长，历史 RX/TX 为 0，轮换后仍写 A 表 | 需重测无 INTERNET 权限应用、轮换期间的拒绝规则和历史计数 |
+| 热点和 VPN | ap0 达到 TetheredState，无上游和客户端验证。VPN 未获用户授权 | 未验证 |
+| 错误和 AVC | 未见持续的 bpffs AVC，仍有 sysfs 等无关拒绝。接口切换产生 12 条 local network 清理错误 | 需检查清理和开机日志 |
+
+新镜像 SHA-256 如下。未提交镜像或密钥。
+
+```text
+a1fa011eb9dede6e5292d72a70929a131ded14760851d360b6ab75e7868cedc6  boot.img
+73b2b1b1df24946530af463b84b32109a08bb7f2da3298cef06c8ea927054815  system.img
+a61bd2b13c080b4bea69403169aa1bbd6b894faf12fed0f15eab1bc9db5a68b2  vbmeta_system.img
+b833f56a5b40d7d9f305c0b8af00f67c84c85998e418896cd11e32729978692a  com.android.tethering.capex
+```
+
+安全更新或 QPR 升级时先固定新 manifest，在干净树回放补丁。核对 pin 路径、键值宽度、map 类型、初始化时序、旧程序是否新增 LPM 查询、Mainline 实际挂载版本、FCM 和 BootControl HAL。若旧程序开始查询前缀，需重新评估 HASH 替代。每次用真实 UID 在两次 `dumpsys netstats --poll` 前后验证联网拒绝和恢复，核对历史统计、接口切换清理、启动成功位和 15 分钟稳定性。保留可回退槽，禁止用旧镜像的验证结论替代新版本实测。

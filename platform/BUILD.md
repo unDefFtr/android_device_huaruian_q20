@@ -42,4 +42,4 @@ m systemimage productimage
 
 - 保留 4.14 网络、蓝牙、双 ABI 图形等待、音频空区间、旧内核 cgroup、TrustKernel 等待和加密格式化失败保护。VNDK 30 同时需要 `prebuilts/vndk/v30`、兼容的 Blueprint 和 `packages/modules/vndk/apex` 模块。补丁仅用于本清单，不改变各上游许可或 NOTICE 分发义务。
 - 逻辑镜像容量采用 D14 的 2304 / 640 / 432 MiB（system / product / vendor），不是原厂 A 槽的尺寸。校验器对物理 GPT、组上限及原厂基座加目标槽的静态容量进行检查，未考虑实时快照和碎片，不能用于判断当前设备可否安装。
-- 仅有平台目标不代表已具备 MTK boot v2、完整 OEM vendor、软件 KeyMint 及其 VINTF/SELinux 策略或可安装的 OTA。当前内核仍是基于 OEM 的适配版，独立 DTBO 不可替代嵌入的 DT 表。当前 vendor 检查例外限于不完整的厂商片段，完整 vendor 接入后必须恢复。cgroup 兼容也不代表完整资源隔离。
+- `userdebug` 已包含软件 KeyMint 和配套服务策略，仅供开发。原厂内核试验、旧四字节修改的限制及网络验证见 [BPF 兼容性](BPF-COMPATIBILITY.md)。独立 DTBO 不可替代嵌入的 DT 表。平台目标仍需配套的 MTK boot v2、vendor 和 OTA 集成。当前 vendor 检查例外限于不完整的厂商片段，完整 vendor 接入后必须恢复。cgroup 兼容也不代表完整资源隔离。
