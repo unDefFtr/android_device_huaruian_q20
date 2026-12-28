@@ -1,0 +1,4 @@
+# Q20's vendor policy predates AIDL KeyMint. The system software HAL
+# registers both companion services in the same process as IKeyMintDevice.
+allow hal_keymint_system { hal_secureclock_service hal_sharedsecret_service }:service_manager add;
+allow keystore { hal_secureclock_service hal_sharedsecret_service }:service_manager find;
