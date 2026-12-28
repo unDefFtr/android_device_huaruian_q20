@@ -1,0 +1,38 @@
+diff --git a/security/keymint/aidl/default/Android.bp b/security/keymint/aidl/default/Android.bp
+index 10f6f5e..8288768 100644
+--- a/security/keymint/aidl/default/Android.bp
++++ b/security/keymint/aidl/default/Android.bp
+@@ -25,6 +25,33 @@ vintf_fragment {
+     vendor: true,
+ }
+ 
++// The Q20 vendor predates AIDL KeyMint. Run the software implementation
++// in the platform linker namespace for development builds only.
++cc_binary {
++    name: "q20-software-keymint",
++    stem: "android.hardware.security.keymint-service",
++    relative_install_path: "hw",
++    defaults: ["keymint_cpp_impl_hal_aidl_ndk_shared"],
++    srcs: ["service.cpp"],
++    system_shared_libs: ["libc", "libdl"],
++    static_libs: [
++        "libkeymint",
++        "lib_android_keymaster_keymint_utils",
++    ],
++    shared_libs: [
++        "android.hardware.security.rkp-V3-ndk",
++        "android.hardware.security.sharedsecret-V1-ndk",
++        "android.hardware.security.secureclock-V1-ndk",
++        "libbase",
++        "libbinder_ndk",
++        "libcrypto",
++        "libkeymaster_messages",
++        "libkeymaster_portable",
++        "liblog",
++        "libpuresoftkeymasterdevice",
++    ],
++}
++
+ // The following target has an insecure implementation of KeyMint where the
+ // trusted application (TA) code runs in-process alongside the HAL service
+ // code.

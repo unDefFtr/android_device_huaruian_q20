@@ -1,0 +1,17 @@
+Subject: [Q20] Include only the R 4.14 matrix for Q20
+Source: https://github.com/techyminati/fuck-bpf/tree/990553ae10efee32d5915c7f098b81a87e76771f (lineage-23.2)
+Upstream: 6c08c646a92fb60cb1ccd6b14550b7481ec66e18
+Original-Author: techyminati <techyminati@outlook.com>
+
+diff --git a/compatibility_matrices/Android.bp b/compatibility_matrices/Android.bp
+index 4490127..645ef0f 100644
+--- a/compatibility_matrices/Android.bp
++++ b/compatibility_matrices/Android.bp
+@@ -94,6 +94,7 @@ vintf_compatibility_matrix {
+         "compatibility_matrix.5.xml",
+     ],
+     kernel_configs: [
++        "kernel_config_r_4.14",
+         "kernel_config_r_5.4",
+     ],
+ }

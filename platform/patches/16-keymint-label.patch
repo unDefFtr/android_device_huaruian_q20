@@ -1,0 +1,12 @@
+diff --git a/private/file_contexts b/private/file_contexts
+index bc79eeb..321af91 100644
+--- a/private/file_contexts
++++ b/private/file_contexts
+@@ -365,6 +365,7 @@
+ /system/bin/virtual_touchpad        u:object_r:virtual_touchpad_exec:s0
+ /system/bin/virtual_camera          u:object_r:virtual_camera_exec:s0
+ /system/bin/hw/android\.frameworks\.bufferhub@1\.0-service    u:object_r:fwk_bufferhub_exec:s0
++/system/bin/hw/android\.hardware\.security\.keymint-service -- u:object_r:hal_keymint_system_exec:s0
+ /system/bin/hw/android\.system\.suspend-service               u:object_r:system_suspend_exec:s0
+ /system/bin/memcgv2_activation_depth\.sh u:object_r:memcgv2_activation_depth_exec:s0
+ /system/bin/omapi                       u:object_r:omapi_exec:s0

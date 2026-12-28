@@ -1,0 +1,75 @@
+diff --git a/boot/aidl/client/BootControlClient.cpp b/boot/aidl/client/BootControlClient.cpp
+index b212bb8..e65ce5c 100644
+--- a/boot/aidl/client/BootControlClient.cpp
++++ b/boot/aidl/client/BootControlClient.cpp
+@@ -252,10 +252,11 @@ using namespace android::hardware::boot;
+ 
+ class BootControlClientHIDL final : public BootControlClient {
+   public:
+-    BootControlClientHIDL(android::sp<V1_2::IBootControl> module_v1_2) : module_(module_v1_2) {
+-        CHECK(module_ != nullptr);
++    explicit BootControlClientHIDL(const android::sp<V1_1::IBootControl>& module)
++        : module_(module), module_v1_2_(V1_2::IBootControl::castFrom(module)) {}
++    BootControlVersion GetVersion() const override {
++        return module_v1_2_ ? BootControlVersion::BOOTCTL_V1_2 : BootControlVersion::BOOTCTL_V1_1;
+     }
+-    BootControlVersion GetVersion() const override { return BootControlVersion::BOOTCTL_V1_2; }
+     int32_t GetNumSlots() const override {
+         const auto ret = module_->getNumberSlots();
+         if (!ret.isOk()) {
+@@ -373,11 +374,11 @@ class BootControlClientHIDL final : public BootControlClient {
+     }
+ 
+     int32_t GetActiveBootSlot() const override {
+-        if (module_ == nullptr) {
++        if (!module_v1_2_) {
+             LOG(ERROR) << __FUNCTION__ << " is unsupported, requires at least boot v1.2";
+             return -1;
+         }
+-        const auto ret = module_->getActiveBootSlot();
++        const auto ret = module_v1_2_->getActiveBootSlot();
+         if (!ret.isOk()) {
+             LOG(ERROR) << __FUNCTION__ << " failed " << ret.description();
+         }
+@@ -385,7 +386,8 @@ class BootControlClientHIDL final : public BootControlClient {
+     }
+ 
+   private:
+-    android::sp<V1_2::IBootControl> module_;
++    android::sp<V1_1::IBootControl> module_;
++    android::sp<V1_2::IBootControl> module_v1_2_;
+ };
+ 
+ std::unique_ptr<BootControlClient> BootControlClient::WaitForService() {
+@@ -409,14 +411,12 @@ std::unique_ptr<BootControlClient> BootControlClient::WaitForService() {
+         LOG(ERROR) << "Error getting bootctrl v1.0 module.";
+         return nullptr;
+     }
+-    android::sp<V1_2::IBootControl> v1_2_module = V1_2::IBootControl::castFrom(v1_0_module);
+-    if (v1_2_module == nullptr) {
+-        LOG(ERROR) << "IBootControl HIDL versions 1.1 and earlier are no longer supported";
++    android::sp<V1_1::IBootControl> v1_1_module = V1_1::IBootControl::castFrom(v1_0_module);
++    if (!v1_1_module) {
++        LOG(ERROR) << "IBootControl HIDL 1.1 or later required for snapshot merge status";
+         return nullptr;
+     }
+-
+-    LOG(INFO) << "Using HIDL version 1.2 of IBootControl";
+-    return std::make_unique<BootControlClientHIDL>(v1_2_module);
++    return std::make_unique<BootControlClientHIDL>(v1_1_module);
+ }
+ 
+ }  // namespace android::hal
+diff --git a/boot/aidl/client/include/BootControlClient.h b/boot/aidl/client/include/BootControlClient.h
+index ae66189..93b4803 100644
+--- a/boot/aidl/client/include/BootControlClient.h
++++ b/boot/aidl/client/include/BootControlClient.h
+@@ -32,7 +32,7 @@ struct CommandResult {
+     constexpr bool IsOk() const { return success; }
+ };
+ 
+-enum class BootControlVersion { BOOTCTL_V1_2, BOOTCTL_AIDL };
++enum class BootControlVersion { BOOTCTL_V1_1 = -1, BOOTCTL_V1_2, BOOTCTL_AIDL };
+ 
+ class BootControlClient {
+   public:

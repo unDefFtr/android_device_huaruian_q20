@@ -39,4 +39,12 @@ for phase in check apply; do
     apply prebuilts/vndk/v30 08-vndk30.patch
     apply packages/modules/vndk 09-vndk30-apex.patch
     apply build/make 10-gsi-skip-mount.patch
+    apply kernel/configs 11-kernel-configs.patch
+    apply hardware/interfaces 12-hardware-interfaces.patch
+    apply system/apex 13-system-apex.patch
+    apply system/sepolicy 14-sepolicy.patch
+    apply hardware/interfaces 15-keymint.patch
+    apply system/sepolicy 16-keymint-label.patch
+    apply hardware/interfaces 17-boot-control.patch
+    apply system/extras 18-bootctl.patch
 done

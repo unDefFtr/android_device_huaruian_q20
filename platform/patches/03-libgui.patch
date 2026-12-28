@@ -1,17 +1,27 @@
+Subject: [Q20] Use epoll_wait on ENOSYS
+Source: https://github.com/techyminati/fuck-bpf/tree/990553ae10efee32d5915c7f098b81a87e76771f (lineage-23.2)
+Upstream: 47d662fcd1b6d30e68a0726ba4987da8a58e644d
+Original-Author: Dmitrii <bankersenator@gmail.com>
+
 diff --git a/libs/gui/BLASTBufferQueue.cpp b/libs/gui/BLASTBufferQueue.cpp
-index 05fbc14..79ebf3c 100644
+index 05fbc14..a9ddda8 100644
 --- a/libs/gui/BLASTBufferQueue.cpp
 +++ b/libs/gui/BLASTBufferQueue.cpp
-@@ -1469,6 +1469,13 @@ status_t BufferReleaseReader::readBlocking(ReleaseCallbackId& outId, sp<Fence>&
+@@ -37,6 +37,7 @@
+ #include <gui/Surface.h>
+ #include <gui/TraceUtils.h>
+ #include <utils/Singleton.h>
++#include <utils/Timers.h>
+ #include <utils/Trace.h>
+ 
+ #include <private/gui/ComposerService.h>
+@@ -1469,6 +1470,10 @@ status_t BufferReleaseReader::readBlocking(ReleaseCallbackId& outId, sp<Fence>&
      do {
          eventCount = epoll_pwait2(mEpollFd.get(), &event, 1 /*maxevents*/,
                                    timespec ? &(*timespec) : nullptr, nullptr /*sigmask*/);
 +        if (eventCount == -1 && errno == ENOSYS) {
-+            // Pre-5.11 kernels only provide millisecond waits. Don't turn a
-+            // positive sub-millisecond timeout into a busy poll.
-+            const auto millis = timeout < 0 ? -1 : timeout / 1'000'000 + (timeout % 1'000'000 != 0);
-+            eventCount = epoll_wait(mEpollFd.get(), &event, 1,
-+                                    std::min<nsecs_t>(millis, std::numeric_limits<int>::max()));
++            const int timeoutMs = timeout < 0 ? -1 : toMillisecondTimeoutDelay(0, timeout);
++            eventCount = epoll_wait(mEpollFd.get(), &event, 1, timeoutMs);
 +        }
      } while (eventCount == -1 && errno == EINTR);
  

@@ -1,0 +1,30 @@
+Subject: [Q20] Use buffered loop I/O on Linux 4.14
+Source: https://github.com/techyminati/fuck-bpf/tree/990553ae10efee32d5915c7f098b81a87e76771f (lineage-23.2)
+Upstream: 38a5450fbbff5fb2908e8931bdb3b82208771770
+Original-Author: Pierre-Hugues Husson <phh@phh.me>
+
+diff --git a/apexd/apexd_loop.cpp b/apexd/apexd_loop.cpp
+index c31c5dc..ffde497 100644
+--- a/apexd/apexd_loop.cpp
++++ b/apexd/apexd_loop.cpp
+@@ -36,6 +36,7 @@
+ #include <sys/statfs.h>
+ #include <sys/sysmacros.h>
+ #include <sys/types.h>
++#include <sys/utsname.h>
+ #include <unistd.h>
+ #include <utils/Trace.h>
+ 
+@@ -540,8 +541,10 @@ Result<LoopbackDeviceUniqueFd> CreateAndConfigureLoopDevice(
+    * kernel driver will automatically enable Direct I/O when it sees that
+    * condition is now met.
+    */
+-  bool use_buffered_io = false;
+-  unique_fd target_fd(open(target.c_str(), O_RDONLY | O_CLOEXEC | O_DIRECT));
++  struct utsname uts;
++  bool use_buffered_io = uname(&uts) == 0 && !strncmp(uts.release, "4.14.", 5);
++  unique_fd target_fd(open(target.c_str(), O_RDONLY | O_CLOEXEC |
++                                           (use_buffered_io ? 0 : O_DIRECT)));
+   if (target_fd.get() == -1) {
+     struct statfs stbuf;
+     int saved_errno = errno;
