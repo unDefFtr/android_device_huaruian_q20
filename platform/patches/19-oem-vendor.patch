@@ -1,0 +1,33 @@
+diff --git a/init/selinux.cpp b/init/selinux.cpp
+index 26468b1..89c5343 100644
+--- a/init/selinux.cpp
++++ b/init/selinux.cpp
+@@ -690,4 +690,28 @@ void LoadSelinuxPolicyAndroid() {
+     MountMissingSystemPartitions();
+ 
++    // Q20 userdebug: keep the OEM vendor image intact. Install the signed
++    // configuration before any second-stage fstab, VINTF or init.rc reads.
++    // Falling through to the OEM key directory could destroy existing data.
++    constexpr auto keymaster = "/vendor/etc/init/android.hardware.keymaster@4.0-service.trustkernel.rc";
++    if (access("/system/etc/init/q20-dsu-keymint.rc", F_OK) == 0 && access(keymaster, F_OK) == 0) {
++        auto bind_config = [](const char* file, const char* target) {
++            const auto source = "/system/etc/q20-vendor/"s + file;
++            if (mount(source.c_str(), target, nullptr, MS_BIND, nullptr) != 0) {
++                PLOG(FATAL) << "Cannot mount Q20 configuration on " << target;
++            }
++        };
++        bind_config("fstab", "/vendor/etc/fstab.mt6771");
++        bind_config("fstab", "/vendor/etc/fstab.mt8788");
++        bind_config("init.rc", "/vendor/etc/init/hw/init.mt6771.rc");
++        bind_config("init.rc", "/vendor/etc/init/hw/init.mt8788.rc");
++        bind_config("manifest.xml", "/vendor/etc/vintf/manifest.xml");
++        bind_config("keymaster.rc", keymaster);
++        bind_config("keymaster.rc",
++                    "/vendor/etc/init/vendor.mediatek.hardware.keymaster_attestation@1.1-service.rc");
++        bind_config("attestation.xml",
++                    "/vendor/etc/permissions/android.software.device_id_attestation.xml");
++        LOG(INFO) << "Mounted Q20 OEM vendor configuration";
++    }
++
+     LOG(INFO) << "Opening SELinux policy";
+ 

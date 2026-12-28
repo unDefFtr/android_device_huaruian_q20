@@ -7,6 +7,15 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
 
 PRODUCT_PACKAGES_DEBUG += q20-software-keymint
 
+# Opt in only after prepare_vendor.py has verified the private OEM image.
+ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+ifneq ($(wildcard $(DEVICE_PATH)/prebuilts/oem-vendor/fstab),)
+PRODUCT_COPY_FILES += $(foreach f,fstab init.rc manifest.xml keymaster.rc attestation.xml,\
+    $(DEVICE_PATH)/prebuilts/oem-vendor/$(f):$(TARGET_COPY_OUT_SYSTEM)/etc/q20-vendor/$(f))
+PRODUCT_SYSTEM_PROPERTIES += ro.vendor.camera.sub.orientation=270
+endif
+endif
+
 PRODUCT_PACKAGES += \
     q20_vendor_manifest \
     q20_odm_manifest_dsds \

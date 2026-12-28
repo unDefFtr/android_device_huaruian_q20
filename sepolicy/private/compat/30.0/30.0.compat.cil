@@ -1,0 +1,2 @@
+; Q20 Android 11 TrustKernel uses these two ioctls on /dev/rpmb0.
+(allowx tee_30_0 rpmb_device (ioctl chr_file (0x000c 0x000d)))

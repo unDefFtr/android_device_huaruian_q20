@@ -47,4 +47,6 @@ for phase in check apply; do
     apply system/sepolicy 16-keymint-label.patch
     apply hardware/interfaces 17-boot-control.patch
     apply system/extras 18-bootctl.patch
+    apply system/core 19-oem-vendor.patch
+    apply system/sepolicy 20-oem-vendor-label.patch
 done
