@@ -34,6 +34,20 @@ m systemimage productimage
 
 `m nothing` 只验证产品配置和构建图。镜像验收还需核对 `out/target/product/q20/` 下 `system/system_ext/apex/com.android.vndk.v30.apex`、`product/app/webview/webview.apk` 和两张实际镜像，再用另一个空 `OUT_DIR` 复建。调试用 `userdebug` 和公开测试密钥不得用于生产。不要传 `ALLOW_MISSING_DEPENDENCIES` 或关闭 ABI/SELinux 检查。
 
+## 原厂 vendor 试验（userdebug）
+
+只适用于 UFS/Himax 的 Android 11 `vendor_a.img`，SHA-256 为 `9001ba5eb677284a1240d977b5b07d9b6b8becbc167ee94c48cc90c24da0a1b8`。在独立源码树中应用补丁后、`lunch` 前运行以下命令。需要 Python 3.11 以上和 `debugfs`。
+
+```bash
+python3 device/huaruian/q20/tools/prepare_vendor.py "$OEM_VENDOR"
+```
+
+脚本只读原厂镜像，在设备仓被忽略的 `prebuilts/oem-vendor/` 下生成五份配置。`device.mk` 把配置装入 `/system/etc/q20-vendor/`。原厂和适配版的 `media_codecs_mediatek_audio.xml` 相同，MP2 仍由 `04-audio.patch` 在 framework 处理。`Unsupported mediaType audio/mpeg-L2` 可单独出现，应检查其后是否发生 UBSan 下溢、进程退出和开机循环。
+
+- `19` 在 SELinux 策略加载前把签名 system 中的文件只读绑定到原厂 vendor 的八个配置路径。两份 fstab 保留 `/metadata/vold/q20_d12_b` 并去掉 `formattable`，两份 MTK init 脚本去掉裸 userdata 的 `tune2fs`。任一绑定失败时终止启动。该方案仅供已初始化的加密卷使用。
+- `15`、`16`、`19` 和 `20` 配合使用。沿用软件 KeyMint，运行时替换 HAL 声明、屏蔽旧 Keymaster 和证明服务启动项、撤下设备 ID 证明能力声明。`20` 为挂载源保留 `vendor_configs_file` 标签。system_ext 的 30.0 兼容策略承接原有两项 TrustKernel RPMB ioctl 权限。前摄方向由 system 设置，原厂 Power HAL 和场景表保持原样，不含 D14 的 INTERACTION 提升。
+- 必须配套已验证的 Q20 首阶段 ramdisk、现有密钥目录、上述 system 和匹配的 AVB 链。不要将原厂 vendor 单独配给旧系统。B 槽试验采用原厂 vendor 哈希树描述符，单独签名 `vbmeta_vendor`，在 432 MiB 逻辑分区的原厂镜像后补零，不改 super 布局。回退时成对恢复之前的 system、vendor、vbmeta_system、vbmeta_vendor。不要恢复旧的 para 或格式化 userdata。
+
 ## 与 D14 的边界
 
 - 默认 GSI `skip_mount.cfg` 会跳过真实 `/product`，且与设备安装路径冲突。仅在产品提供自有规则时关闭该 GSI 模块，Q20 仅跳过 `/system_ext`。
