@@ -2,7 +2,7 @@
 
 适用机型为 MT8788 UFS/Himax Q20，Android 11 vendor 接口、FCM 5、VNDK 30。平台为 `lineage-23.2`、Android 16 QPR2、`BP4A.251205.006`，基线由 [lineage.locked.xml](lineage.locked.xml) 固定。
 
-**状态**　旧四字节内核的诊断版曾完成开机并连续稳定 907 秒，但历史统计和接口清理有缺陷。修复后的非诊断版搭配原厂内核已写入 B 槽并完成七分区回读。首次重启出现连续 Preloader 枚举，未取得 Android ADB。尚不能确认新版本启动、B 槽成功标记或网络验收通过。保留 A 槽及旧 B 槽镜像，禁止依据本次结果移除恢复路径。
+**状态**　原厂内核配合修复后的非诊断系统已在 B 槽启动，`vold` 确认启动成功并提交检查点，连续监测 907 秒通过。默认采用原厂 gzip 流。现有 A 槽和旧 B 槽镜像保留。实机使用已有适配 vendor 和带 OrangeFox 的 boot v2，尚未验证全原厂 vendor 或三次断电冷启动。
 
 ## 上游选择
 
@@ -21,6 +21,8 @@
 
 采用的上游补丁头保留源提交和作者。设备仓 `45ed919` 保存可回放的修改，平台本地提交包括 Connectivity `a5816a0`、kernel/configs `42ce765`、hardware/interfaces `3ab2e8f` / `b0bdbc0` / `eb3dd71`、frameworks/native `41829e9`、system/apex `d62f97b`、system/sepolicy `24ec7c4` / `551634f`、system/extras `baa2d72`。以设备仓补丁为干净检出的入口，不依赖临时诊断提交。
 
+最终修复还需 Connectivity `ac577e7` 和设备仓 `7545b16`。后者把 netd 的独立写入自检纳入 `01`。
+
 ## 失败路径与实际边界
 
 - `netbpfload` 在 Tethering APEX 中创建并 pin map，旧 ELF 加载器和 libbpf 路径使用相同的类型选择。`BpfHandler` 在 netd 侧挂接程序。`BpfMap` / `BpfMapRO` 和 JNI 按 pin 路径打开，`BpfNetMaps`、NetworkStack、TrafficController 和 NetworkStatsService 消费同一组 map。失败仍由原调用链报告。没有伪造成功、空统计或静默关闭 UID 防火墙。
@@ -28,12 +30,13 @@
 - 对 A 槽 Recovery 临时匿名 map 直接调用 `bpf()`，LPM 插入成功、`GET_NEXT_KEY` 返回 `-524`、`DELETE_ELEM` 返回 `-38`，随后仍可查到该键。HASH 插入、枚举、删除均成功，删除后查询 `-2`。此处 ENOSYS 来自该类型的删除操作。不能从 Java 异常推断缺少整个 syscall 或所有进程的 seccomp 行为。
 - 4.14.186 的 `map_netd_local_net_access_map` 改用 HASH 做精确增删和清理。4.14 对应的旧 cgroupskb 程序不查询该前缀表，**没有新版局域网最长前缀过滤和 bind 限制**。不把 HASH 视作 LPM 的通用替代。保留已有 cgroup ingress/egress、UID owner、流量统计和符合版本条件的网络程序。其它多键 ARRAY（如 DSCP 策略）没有通用修复，其非零下标更新不保证可用。
 - MTK `ALPS05247589` 在 `array_map_update_elem()` 增加非零下标拒绝。原厂解压偏移 `0x15f344` 是 `28 01 00 35`（`cbnz w8`），历史修改为 `1f 20 03 d5`（`nop`）。这会影响 loader 两元素 ARRAY 自检和运行期更新。A 槽实测带 NOP 的内核将 0、1 分别写成 4640、1，两个写入都返回 0，读回却是 1、0。HASH 对照读回 4640、1。Java 缓存无法证明内核键值正确。
-- `01` 仅为 4.14.186 的 `map_netd_configuration_map` 创建两键 HASH，pin 前验证尺寸并初始化两个零值，分离 UID 规则掩码和 A/B 统计选择。自检只容许此版本写 ARRAY 键 1 返回 EINVAL，记录警告。两种内核均需要独立键。**旧 NOP 不足以修复 ARRAY，能否彻底舍弃它仍待原厂内核实机通过。**
+- `01` 仅为 4.14.186 的 `map_netd_configuration_map` 创建两键 HASH，pin 前验证尺寸并初始化两个零值，分离 UID 规则掩码和 A/B 统计选择。loader 自检只容许此版本写 ARRAY 键 1 返回 EINVAL，记录警告。原厂 B 槽 Recovery 实测 ARRAY 键 0 写入成功、键 1 返回 `-22`，读回 4640、0。HASH 读回 4640、1。原厂 LPM 枚举和删除也分别为 `-524` 和 `-38`。
+- 首次 Preloader 重复枚举时未跳过 dm-verity 提示，不能把那段记录直接归因于内核。进入 bootanimation 后，ADB 显示 `netd` 约每五秒因 `libnetd_updatable_init` 报 `map write failed (rv=-1)` 和 EINVAL 而 SIGABRT，两个 zygote 重启，`system_server` 不在运行。`BpfHandler::init()` 在强制挂接及 map 初始化之后还创建独立 ARRAY 并写键 1。该权限自检在 4.14.186 上改用与配置表相同的 HASH，保留原来的创建、写入和错误传播。只重刷 `system_b` 和 `vbmeta_system_b` 即完成启动。**本机已验证的启动与网络功能无需四字节修改。**
 - 独立的开机问题包括软件 KeyMint 伴随服务注册被拒，以及 `vold` 拒绝原厂 BootControl HIDL 1.1，使启动成功位未写入。`15` + `16`、`device.mk` 和设备策略 `98a76e0` 为调试产品提供软件 KeyMint、SecureClock、SharedSecret 和 RKP。软件实现不提供硬件密钥安全保证。`17` + `18` 接受 1.1 并保留 1.2 专有查询限制，不提前标记成功。旧 `pstore` 曾记录 `vold` 挂载时 `ext4_es_cache_extent` BUG，多个回收样本哈希相同，不能据此给本次重启定因。
 
 ## 构建与验收
 
-按 [BUILD.md](BUILD.md) 和 [预编译件说明](../prebuilts/README.md) 在独立检出中准备私有输入。原厂试验给提取和 boot 校验工具同时传 `--stock-kernel`，历史路径保留默认参数。执行 `platform/apply-patches.sh` 后按 `lineage_q20 bp4a userdebug` 构建。以下是本次用到的增量目标，需已有匹配的产品输出。
+按 [BUILD.md](BUILD.md) 和 [预编译件说明](../prebuilts/README.md) 在独立检出中准备私有输入。默认提取和校验原厂内核，仅复现历史版本时给两个工具同时传 `--d14-kernel`。执行 `platform/apply-patches.sh` 后按 `lineage_q20 bp4a userdebug` 构建。以下是本次用到的增量目标，需已有匹配的产品输出。
 
 ```bash
 s=out/target/product/q20/system
@@ -50,19 +53,21 @@ m "$s/apex/com.android.tethering.capex" "$s/lib64/libboot_control_client.so" \
 
 | 实机项目 | 旧四字节内核诊断版 | 原厂内核新镜像 |
 |---|---|---|
-| 开机和稳定性 | B 槽一次 PowerKey 开机，uptime 56–963 秒 `system_server` PID 1207、netd 840、NetworkStack 1649 保持不变，bootanim stopped，Enforcing | 首次重启未获得 ADB，无法确认启动完成、成功位或三次冷启动 |
-| 网络和休眠 | NetworkStatsService 已初始化。Wi-Fi 连接、断开、重连、DHCP、DNS、IPv4 HTTPS 200、休眠唤醒通过。IPv6 HTTPS 失败 | 未验证 |
-| 统计、权限和规则 | 应用 HTTPS 200，拒绝时超时且对照进程 200，恢复后 200。实时 UID 计数增长，历史 RX/TX 为 0，轮换后仍写 A 表 | 需重测无 INTERNET 权限应用、轮换期间的拒绝规则和历史计数 |
-| 热点和 VPN | ap0 达到 TetheredState，无上游和客户端验证。VPN 未获用户授权 | 未验证 |
-| 错误和 AVC | 未见持续的 bpffs AVC，仍有 sysfs 等无关拒绝。接口切换产生 12 条 local network 清理错误 | 需检查清理和开机日志 |
+| 开机和稳定性 | B 槽一次 PowerKey 开机，uptime 56–963 秒 `system_server` PID 1207、netd 840、NetworkStack 1649 保持不变，bootanim stopped，Enforcing | 正常重启约 37 秒完成。uptime 54–961 秒共 89 次采样，三个 PID 分别保持 1209、840、1643，bootanim stopped，Enforcing，四项 KeyMint 服务注册成功。未做三次断电冷启动 |
+| 网络和休眠 | NetworkStatsService 已初始化。Wi-Fi 连接、断开、重连、DHCP、DNS、IPv4 HTTPS 200、休眠唤醒通过。IPv6 HTTPS 失败 | netstats、connectivity 已注册。Wi-Fi 关闭及手动重连、DHCP、DNS、IPv4 HTTPS 200 和休眠唤醒通过。约 −80 dBm 时系统跳过自动连接。无 IPv6 默认路由，IPv6 HTTPS 失败 |
+| 统计、权限和规则 | 应用 HTTPS 200，拒绝时超时且对照进程 200，恢复后 200。实时 UID 计数增长，历史 RX/TX 为 0，轮换后仍写 A 表 | 无 INTERNET 权限应用被拒。固定探针后台权限后，UID 10140 先得 200，启用 OEM_DENY_3 后统计 A、B 两轮均无法解析域名，对照均 200，解除后恢复 200。历史 RX 6225 → 12451 字节，TX 1611 → 3294 字节。规则恢复、测试包卸载 |
+| 热点和 VPN | ap0 达到 TetheredState，无上游和客户端验证。VPN 未获用户授权 | WPA2 热点启停通过，ap0 TetheredState、lastError 0，关闭后恢复 Wi-Fi。无上游或客户端转发验证。VPN 无授权，未建隧道 |
+| 错误和 AVC | 未见持续的 bpffs AVC，仍有 sysfs 等无关拒绝。接口切换产生 12 条 local network 清理错误 | 未见接口清理错误、网络 BPF 崩溃或持续 bpffs AVC。开机期 CPU UID BPF 三项跟踪失败、lmkd memevents ringbuf 缺失。仍有 sysfs AVC，关闭热点时出现 dnsmasq broken pipe 及 ap0 已移除日志 |
+
+`vold` 记录 `Marked slot as booted successfully` 和 `Checkpoint has been committed`。普通 shell 运行临时 bootctl 无法取得 HAL，因此未从 shell 独立读取成功位。最终运行中的 `libnetd_updatable.so` 与新 APEX 一致，SHA-256 为 `0d325831d2e0b5e76e12b659cdd7b87e8b5edd0b2f98e2ad976f3153ea73007a`。
 
 新镜像 SHA-256 如下。未提交镜像或密钥。
 
 ```text
 a1fa011eb9dede6e5292d72a70929a131ded14760851d360b6ab75e7868cedc6  boot.img
-73b2b1b1df24946530af463b84b32109a08bb7f2da3298cef06c8ea927054815  system.img
-a61bd2b13c080b4bea69403169aa1bbd6b894faf12fed0f15eab1bc9db5a68b2  vbmeta_system.img
-b833f56a5b40d7d9f305c0b8af00f67c84c85998e418896cd11e32729978692a  com.android.tethering.capex
+47b5da11b9b22240f0f83105be1d1e14bc23ec0feb88548fa336870514694749  system.img
+305605cac5d265d84fe53e7000c5f731b6d0590192e528941f92e7e385b8ab01  vbmeta_system.img
+dcd5ba87200b0f8ce4985b4d25e4b0f3bc3f521225dd3e7fb4da3adaded571cf  com.android.tethering.capex
 ```
 
 安全更新或 QPR 升级时先固定新 manifest，在干净树回放补丁。核对 pin 路径、键值宽度、map 类型、初始化时序、旧程序是否新增 LPM 查询、Mainline 实际挂载版本、FCM 和 BootControl HAL。若旧程序开始查询前缀，需重新评估 HASH 替代。每次用真实 UID 在两次 `dumpsys netstats --poll` 前后验证联网拒绝和恢复，核对历史统计、接口切换清理、启动成功位和 15 分钟稳定性。保留可回退槽，禁止用旧镜像的验证结论替代新版本实测。
