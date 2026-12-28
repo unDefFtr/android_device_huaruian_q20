@@ -24,8 +24,8 @@ def kernel(boot):
     size, = struct.unpack_from('<I', boot, 8)
     page, = struct.unpack_from('<I', boot, 36)
     raw = bytearray(gzip.decompress(boot[page:page + size]))
-    # Revert only MTK ALPS05247589's spurious array_map_update_elem rejection
-    # of nonzero indices. The ordinary BPF bounds check must remain intact.
+    # Historical D14 compatibility only. This NOP masks EINVAL but writes to
+    # slot zero, so netd still needs independent HASH keys on this kernel.
     raw[0x15f344:0x15f348] = bytes.fromhex('1f2003d5')
     if hashlib.sha256(raw).hexdigest() != IMAGE_SHA:
         raise SystemExit('Unexpected kernel after the MTK ARRAY-map fix')
@@ -51,12 +51,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('boot', type=Path, help='complete OEM boot_a partition')
     parser.add_argument('dtbo', type=Path, help='complete OEM dtbo_a partition')
+    parser.add_argument('--stock-kernel', action='store_true',
+                        help='copy the exact OEM gzip stream instead of the historical D14 kernel')
     args = parser.parse_args()
     dtbo = checked(args.dtbo, DTBO_SHA)
     table_size, = struct.unpack_from('>I', dtbo, 4)
     boot = checked(args.boot, BOOT_SHA)
+    size, = struct.unpack_from('<I', boot, 8)
+    page, = struct.unpack_from('<I', boot, 36)
     outputs = {
-        'Image.gz': kernel(boot),
+        'Image.gz': boot[page:page + size] if args.stock_kernel else kernel(boot),
         'dtb.img': dtb(boot),
         'dtbo.img': dtbo[:table_size],
     }

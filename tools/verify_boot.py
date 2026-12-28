@@ -12,6 +12,7 @@ import tempfile
 PAGE = 2048
 BOOT_SIZE = 33554432
 D14_KERNEL = 'abfb22c5a29256d04e6ca1b7bd4196d5658b23a3fd615b3ce6e49c0122a4fe93'
+OEM_KERNEL = '15fb11e7f275585332278b375b13bf383177352a1aedbd91fd6142db9901be71'
 D14_DTB = 'fdf03933390fb17decb3656fbda2a7bd17db9a06bd5e737df7d8831743f4cf9a'
 
 
@@ -44,6 +45,7 @@ def main():
     ap.add_argument('--key', type=Path, required=True)
     ap.add_argument('--avbtool', type=Path, required=True)
     ap.add_argument('--dtbo', type=Path)
+    ap.add_argument('--stock-kernel', action='store_true', help='require the exact OEM kernel')
     args = ap.parse_args()
     raw = args.boot.read_bytes()
     assert len(raw) == BOOT_SIZE, f'boot size {len(raw)}'
@@ -58,7 +60,8 @@ def main():
     kernel = raw[kernel_offset:kernel_offset + kernel_size]
     ramdisk = raw[ramdisk_offset:ramdisk_offset + ramdisk_size]
     dtb = raw[dtb_offset:dtb_offset + dtb_size]
-    assert sha(kernel) == D14_KERNEL, sha(kernel)
+    expected_kernel = OEM_KERNEL if args.stock_kernel else D14_KERNEL
+    assert sha(kernel) == expected_kernel, sha(kernel)
     assert sha(dtb) == D14_DTB, sha(dtb)
     command = raw[64:576].split(b'\0', 1)[0].decode()
     assert command == 'bootopt=64S3,32N2,64N2', repr(command)
