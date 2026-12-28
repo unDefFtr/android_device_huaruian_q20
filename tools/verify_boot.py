@@ -45,7 +45,7 @@ def main():
     ap.add_argument('--key', type=Path, required=True)
     ap.add_argument('--avbtool', type=Path, required=True)
     ap.add_argument('--dtbo', type=Path)
-    ap.add_argument('--stock-kernel', action='store_true', help='require the exact OEM kernel')
+    ap.add_argument('--d14-kernel', action='store_true', help='require the historical D14 kernel')
     args = ap.parse_args()
     raw = args.boot.read_bytes()
     assert len(raw) == BOOT_SIZE, f'boot size {len(raw)}'
@@ -60,7 +60,7 @@ def main():
     kernel = raw[kernel_offset:kernel_offset + kernel_size]
     ramdisk = raw[ramdisk_offset:ramdisk_offset + ramdisk_size]
     dtb = raw[dtb_offset:dtb_offset + dtb_size]
-    expected_kernel = OEM_KERNEL if args.stock_kernel else D14_KERNEL
+    expected_kernel = D14_KERNEL if args.d14_kernel else OEM_KERNEL
     assert sha(kernel) == expected_kernel, sha(kernel)
     assert sha(dtb) == D14_DTB, sha(dtb)
     command = raw[64:576].split(b'\0', 1)[0].decode()

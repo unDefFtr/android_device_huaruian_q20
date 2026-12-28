@@ -51,8 +51,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('boot', type=Path, help='complete OEM boot_a partition')
     parser.add_argument('dtbo', type=Path, help='complete OEM dtbo_a partition')
-    parser.add_argument('--stock-kernel', action='store_true',
-                        help='copy the exact OEM gzip stream instead of the historical D14 kernel')
+    parser.add_argument('--d14-kernel', action='store_true',
+                        help='reproduce the historical D14 kernel instead of the OEM gzip stream')
     args = parser.parse_args()
     dtbo = checked(args.dtbo, DTBO_SHA)
     table_size, = struct.unpack_from('>I', dtbo, 4)
@@ -60,7 +60,7 @@ def main():
     size, = struct.unpack_from('<I', boot, 8)
     page, = struct.unpack_from('<I', boot, 36)
     outputs = {
-        'Image.gz': boot[page:page + size] if args.stock_kernel else kernel(boot),
+        'Image.gz': kernel(boot) if args.d14_kernel else boot[page:page + size],
         'dtb.img': dtb(boot),
         'dtbo.img': dtbo[:table_size],
     }
