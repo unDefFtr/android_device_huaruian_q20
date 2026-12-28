@@ -107,7 +107,7 @@ index 2388647..4649e45 100644
  
          const char* const kernel_bugs_map_path = "/sys/fs/bpf/tethering/map_kernel_bugs";
 diff --git a/bpf/netd/BpfHandler.cpp b/bpf/netd/BpfHandler.cpp
-index 7367ec5..3361a17 100644
+index 7367ec5..0bdb0e8 100644
 --- a/bpf/netd/BpfHandler.cpp
 +++ b/bpf/netd/BpfHandler.cpp
 @@ -96,13 +96,11 @@ static Status initPrograms(const char* cg2_path) {
@@ -128,6 +128,18 @@ index 7367ec5..3361a17 100644
          return Status("25Q2+ platform with kernel version < 5.4.0 is unsupported");
      }
  
+@@ -287,7 +285,10 @@ Status BpfHandler::init(const char* cg2_path) {
+         // Make sure netd can create & write maps.  sepolicy is V+, but enough to enforce on 25Q2+
+         int key = 1;
+         int value = 123;
+-        unique_fd map(bpf::createMap(BPF_MAP_TYPE_ARRAY, sizeof(key), sizeof(value), 2, 0));
++        // Match netbpfload's configuration map on Q20. MTK rejects ARRAY key 1.
++        const auto type = bpf::kernelVersion() == KVER(4, 14, 186) ? BPF_MAP_TYPE_HASH
++                                                                  : BPF_MAP_TYPE_ARRAY;
++        unique_fd map(bpf::createMap(type, sizeof(key), sizeof(value), 2, 0));
+         if (!map.ok()) return statusFromErrno(errno, fmt::format("map create failed"));
+         int rv = bpf::writeToMapEntry(map, &key, &value, BPF_ANY);
+         if (rv) return statusFromErrno(errno, fmt::format("map write failed (rv={})", rv));
 diff --git a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp b/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
 index 70991eb..1f71220 100644
 --- a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
