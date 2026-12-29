@@ -6,7 +6,7 @@
 
 ## 源码开发与发行基线
 
-`lineage-23.2` 用于 [D14-S 平台构建](platform/BUILD.md)。先验证 `systemimage` 和 `productimage`，不是可刷的完整固件。历史 D14 的设备源码、发行配方和校验清单冻结在 `d14` 标签。比较新旧版本时以设备行为和文件契约为准，不要求重新编译的系统与旧包同哈希。
+`lineage-23.2` 用于 [D14-S 源码构建与全量 A/B OTA](platform/BUILD.md)。在锁定的 LineageOS 源码根运行 `bash device/huaruian/q20/release/build_d14s.sh "$OEM_BOOT" "$OEM_DTBO" "$OEM_VENDOR" "$NEW_OUTPUT"`。仅适用于已有匹配加密卷的 UFS/Himax 调试机。历史 D14 的设备源码、发行配方和校验清单冻结在 `d14` 标签。比较新旧版本时以设备行为和文件契约为准，不要求重新编译的系统与旧包同哈希。
 
 ## 复现 D14
 

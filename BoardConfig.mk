@@ -78,6 +78,9 @@ BOARD_AVB_ENABLE := true
 BOARD_AVB_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_KEY_PATH := $(Q20_AVB_KEY)
 BOARD_AVB_ROLLBACK_INDEX := 0
+# Match the physical Q20 images without rebuilding the trees during packaging.
+BOARD_AVB_SYSTEM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
+BOARD_AVB_PRODUCT_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 BOARD_AVB_VBMETA_SYSTEM := system product
 BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := $(Q20_AVB_KEY)
@@ -98,5 +101,5 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/fstab.mt6771
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/configs/bluetooth.prop
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/configs/surfaceflinger.prop
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := $(DEVICE_PATH)/configs/framework_compatibility_matrix.xml
-# The source build stages only vendor fragments. D14 uses a complete OEM-derived vendor.
+# The platform stages only fragments. The OTA step checks the full OEM vendor separately.
 Q20_SKIP_VENDOR_VINTF_CHECK := true

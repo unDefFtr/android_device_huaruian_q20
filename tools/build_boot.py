@@ -14,6 +14,7 @@ def main():
     ap.add_argument('--build-top', type=Path, required=True)
     ap.add_argument('--key', type=Path, required=True)
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--patch-level', default='2026-11-01', help='Android security patch level')
     args = ap.parse_args()
     product = args.build_top / 'out/target/product/q20'
     mkbootimg = args.build_top / 'out/host/linux-x86/bin/mkbootimg'
@@ -23,6 +24,8 @@ def main():
     for path in (mkbootimg, avbtool, kernel, ramdisk, dtb, args.key):
         if not path.is_file():
             raise SystemExit(f'missing build input: {path}')
+    if ramdisk.stat().st_size > 15 << 20:
+        raise SystemExit('Compressed ramdisk exceeds the Q20 LK window')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as temp:
         raw = Path(temp) / 'boot.raw.img'
@@ -31,7 +34,7 @@ def main():
                         '--pagesize', str(PAGE), '--kernel_offset', '0x80000',
                         '--ramdisk_offset', '0x15000000', '--tags_offset', '0x14000000',
                         '--dtb_offset', '0x14000000', '--cmdline', 'bootopt=64S3,32N2,64N2',
-                        '--os_version', '16.0.0', '--os_patch_level', '2026-11-01',
+                        '--os_version', '16.0.0', '--os_patch_level', args.patch_level,
                         '--output', str(raw)], check=True)
         if raw.stat().st_size > SIZE - 69632:
             raise SystemExit(f'boot image exceeds AVB reserve: {raw.stat().st_size}')

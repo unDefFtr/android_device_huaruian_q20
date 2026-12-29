@@ -1,10 +1,10 @@
 # D14-S · LineageOS 23.2 平台构建
 
-目标是从源码生成 `system.img`、`product.img`，**不是 D14 安装包**。不要拿普通 `m` 输出覆盖分区。历史发行版见设备仓 `d14` 标签和 `release/`，不得用旧镜像或旧 `out/` 填补平台依赖。
+D14-S 从锁定源码和三份原厂分区输入构建七张物理镜像和一份全量 A/B OTA。历史 D14 的 `release/build.py` 使用另一套二进制输入。不要混用旧镜像、旧 `out/` 或普通 `m` 生成的 vendor 片段。
 
 ## 干净检出
 
-先设置 `OEM_BOOT`、`OEM_DTBO`，指向有权使用的原厂全分区文件，见 [预编译件](../prebuilts/README.md)。Lineage 的构建图在编译平台模块时也会请求内核；`m nothing` 不能验证这两个文件。生成后只需 `prebuilts/` 下的两个输出，构建阶段不挂载原厂镜像。
+先设置 `OEM_BOOT`、`OEM_DTBO` 和 `OEM_VENDOR`，分别指向有权使用的原厂 `boot_a`、`dtbo_a`、原始 ext4 `vendor_a` 全分区文件，见 [预编译件](../prebuilts/README.md) 和下方原厂 vendor 说明。构建不访问设备，不挂载原厂镜像。
 
 使用 Linux x86_64 Android 构建环境、Bash、Python 3、Git LFS、repo（验证版本 2.73）。`Q20_TREE` 是已检出 `lineage-23.2` 的设备仓绝对路径。下列命令在新的 Android 工作目录执行，固定设备仓提交和 [上游基线](https://github.com/LineageOS/android/tree/84e40f4b7f32360505019b1fc468392766e5003c)；`lineage.locked.xml` 也锁定了额外的 VNDK 30 快照。
 
@@ -15,14 +15,32 @@ repo init --standalone-manifest -u "file://$Q20_TREE/platform/lineage.locked.xml
 repo sync -j4 --no-tags
 git clone --no-local --branch lineage-23.2 "$Q20_TREE" device/huaruian/q20
 q20=device/huaruian/q20
-python3 "$q20/tools/prepare_prebuilts.py" "$OEM_BOOT" "$OEM_DTBO"
-python3 "$q20/tools/check_config.py" --quiet
-"$q20/platform/apply-patches.sh" "$PWD"
 ```
 
 `repo sync` 成功不代表 LFS 已展开。补丁入口先验证 ARM64 WebView，再对整组补丁预检，已应用的跳过。若 APK 仍是指针，先确认 `git lfs env` 已配置过滤器，在 `external/chromium-webview/prebuilt/arm64` 执行 `git lfs pull --include webview.apk`，然后重新运行补丁入口。不要删掉 WebView 来绕过构建失败。
 
-## 平台目标
+## 全量 A/B OTA
+
+另需 Python 3.11+ 和 protobuf、OpenSSL、e2fsprogs。使用源码自带的 JDK 和两套 AOSP 公开测试密钥，仅用于 `userdebug`。`NEW_OUTPUT` 设为源码树外尚不存在的目录，除平台编译空间外预留至少 12 GiB 用于打包。下列命令在上述源码根运行。
+
+```bash
+JOBS=12 bash "$q20/release/build_d14s.sh" "$OEM_BOOT" "$OEM_DTBO" "$OEM_VENDOR" "$NEW_OUTPUT"
+(cd "$NEW_OUTPUT" && sha256sum -c SHA256SUMS)
+```
+
+脚本校验 OEM 输入、生成适配配置、应用平台补丁，编译 system、product、内核副本、首阶段 ramdisk 和所需主机程序。打包阶段生成 MTK boot v2，沿用原厂 vendor 的 AVB 描述符并在镜像末尾补零至 432 MiB。只读检查 ext4、关键文件和配置标签，以原厂内核配置、运行时 vendor 声明及平台 APEX 检查 VINTF。验证 AVB 链、整包和 payload 签名，从最终 ZIP 还原并核对全部分区后才发布目录。失败后可在同一独立源码树修正问题并重跑，已有输出目录不会被覆盖。
+
+`Q20-D14-S-AB-OTA.zip` 含 `system`、`product`、`vendor`、`boot`、`vbmeta_system`、`vbmeta_vendor` 和 `vbmeta`，另附对应镜像与 SHA-256 校验清单。包不要求清数据，不含 DTBO、固件或 OrangeFox。更新 boot 会替换目标槽中附加的 Recovery。无快照，需要当前槽和目标布局同时装入 6 GiB super。原厂 A 加 D14-S B 符合静态预算，两份 D14-S 超限。不可直接从已运行 D14-S 的 B 槽向 A 滚动升级。离线验包不能确认实机空间、引导或解密，不要重锁。
+
+## 单独构建平台目标
+
+只做平台开发时，从干净检出运行以下预处理，再执行 `lunch`。
+
+```bash
+python3 "$q20/tools/prepare_prebuilts.py" "$OEM_BOOT" "$OEM_DTBO"
+python3 "$q20/tools/check_config.py" --quiet
+"$q20/platform/apply-patches.sh" "$PWD"
+```
 
 ```bash
 export Q20_AVB_KEY=external/avb/test/data/testkey_rsa2048.pem
@@ -64,4 +82,4 @@ python3 device/huaruian/q20/tools/prepare_vendor.py "$OEM_VENDOR"
 
 - 保留 4.14 网络、蓝牙、双 ABI 图形等待、音频空区间、旧内核 cgroup、TrustKernel 等待和加密格式化失败保护。VNDK 30 同时需要 `prebuilts/vndk/v30`、兼容的 Blueprint 和 `packages/modules/vndk/apex` 模块。补丁仅用于本清单，不改变各上游许可或 NOTICE 分发义务。
 - 逻辑镜像容量采用 D14 的 2304 / 640 / 432 MiB（system / product / vendor），不是原厂 A 槽的尺寸。校验器对物理 GPT、组上限及原厂基座加目标槽的静态容量进行检查，未考虑实时快照和碎片，不能用于判断当前设备可否安装。
-- `userdebug` 已包含软件 KeyMint 和配套服务策略，仅供开发。原厂内核试验、旧四字节修改的限制及网络验证见 [BPF 兼容性](BPF-COMPATIBILITY.md)。独立 DTBO 不可替代嵌入的 DT 表。平台目标仍需配套的 MTK boot v2、vendor 和 OTA 集成。当前 vendor 检查例外限于不完整的厂商片段，完整 vendor 接入后必须恢复。cgroup 兼容也不代表完整资源隔离。
+- `userdebug` 已包含软件 KeyMint 和配套服务策略，仅供开发。原厂内核试验、旧四字节修改的限制及网络验证见 [BPF 兼容性](BPF-COMPATIBILITY.md)。独立 DTBO 不可替代嵌入的 DT 表。单独平台目标不生成物理发行包。平台内的 vendor 检查例外限于不完整的厂商片段，全量 OTA 的兼容性检查使用实际 OEM vendor。cgroup 兼容也不代表完整资源隔离。
