@@ -2,7 +2,7 @@
 
 适用机型为 MT8788 UFS/Himax Q20，Android 11 vendor 接口、FCM 5、VNDK 30。平台为 `lineage-23.2`、Android 16 QPR2、`BP4A.251205.006`，基线由 [lineage.locked.xml](lineage.locked.xml) 固定。
 
-**状态**　原厂内核配合修复后的非诊断系统已在 B 槽启动，`vold` 确认启动成功并提交检查点，连续监测 907 秒通过。默认采用原厂 gzip 流。现有 A 槽和旧 B 槽镜像保留。实机使用已有适配 vendor 和带 OrangeFox 的 boot v2，尚未验证全原厂 vendor 或三次断电冷启动。
+**状态**　B 槽已分别通过原厂内核配适配版 vendor、原厂内核配原厂 vendor 镜像两轮启动测试，每轮连续监测 907 秒。后一轮依靠签名 system 提供八个只读配置挂载，详见下文。默认采用原厂内核 gzip 流。两轮均使用带 OrangeFox 的 boot v2，保留 A 槽和旧 B 槽镜像，未完成三次断电冷启动。
 
 ## 上游选择
 
@@ -47,7 +47,7 @@ m "$s/apex/com.android.tethering.capex" "$s/lib64/libboot_control_client.so" \
   system_ext_sepolicy_and_mapping.sha256 q20-software-keymint bootctl
 ```
 
-18 个补丁已按锁定 SHA 在临时 index 顺序应用，并在当前树反向检查。两种内核的源码 boot v2 均通过打包、签名、DT 表和 ramdisk 校验，交叉指定错误模式会拒绝。实机包使用已验证的 Q20 v2 启动基座，保留原 ramdisk、内嵌 DT 表和 OrangeFox 载荷，替换为 OEM 原始 gzip 流并重新签名。现有 B 槽为工程适配 vendor，未验证整套原封 OEM vendor。
+20 个补丁已按锁定 SHA 在临时 index 顺序应用，并在当前树反向检查。两种内核的源码 boot v2 均通过打包、签名、DT 表和 ramdisk 校验，交叉指定错误模式会拒绝。实机包使用已验证的 Q20 v2 启动基座，保留原 ramdisk、内嵌 DT 表和 OrangeFox 载荷，替换为 OEM 原始 gzip 流并重新签名。下表记录前两次使用适配版 vendor 的试验。
 
 本轮为增量测试镜像，沿用非诊断 system 基座、原有 product 和 vendor。更新上述运行库、KeyMint、策略及摘要、FCM 5、CAPEX 和配对的 service-connectivity odex/vdex，保留属主、模式和 SELinux 标签。`bootctl` 单独编译。解包 `original_apex` 和 `apex_payload.img` 后逐字节比对 loader、libnetd_updatable、libnetworkstats、libservice-connectivity 和两个 Connectivity JAR。`e2fsck -fn`、AVB 链及刷后七分区 SHA-256 均通过。合并旧 vendor 的严格 neverallow 冲突清单与基线相同，仍有历史冲突。`userdebug` 原有 `su`、`backuptool` 域例外保留。
 
@@ -61,7 +61,7 @@ m "$s/apex/com.android.tethering.capex" "$s/lib64/libboot_control_client.so" \
 
 `vold` 记录 `Marked slot as booted successfully` 和 `Checkpoint has been committed`。普通 shell 运行临时 bootctl 无法取得 HAL，因此未从 shell 独立读取成功位。最终运行中的 `libnetd_updatable.so` 与新 APEX 一致，SHA-256 为 `0d325831d2e0b5e76e12b659cdd7b87e8b5edd0b2f98e2ad976f3153ea73007a`。
 
-新镜像 SHA-256 如下。未提交镜像或密钥。
+原厂内核搭配适配版 vendor 的镜像 SHA-256 如下。未提交镜像或密钥。
 
 ```text
 a1fa011eb9dede6e5292d72a70929a131ded14760851d360b6ab75e7868cedc6  boot.img
@@ -69,5 +69,23 @@ a1fa011eb9dede6e5292d72a70929a131ded14760851d360b6ab75e7868cedc6  boot.img
 305605cac5d265d84fe53e7000c5f731b6d0590192e528941f92e7e385b8ab01  vbmeta_system.img
 dcd5ba87200b0f8ce4985b4d25e4b0f3bc3f521225dd3e7fb4da3adaded571cf  com.android.tethering.capex
 ```
+
+## 原厂内核与原厂 vendor 镜像组合
+
+设备仓 `4788b19f2e`、system/core `320badd678` 和 system/sepolicy `d07fcad460` 对应 [原厂 vendor 试验配方](BUILD.md#原厂-vendor-试验userdebug)。`checkvintf` 以 4.14.186 和实机内核配置返回 `COMPATIBLE`。合并后的 SELinux 策略与上一轮逐字节一致。OrangeFox 只写 B 槽以下四项，七分区回读通过。`vendor_b` 前 416886784 字节与 OEM 镜像 SHA-256 `9001ba5eb677284a1240d977b5b07d9b6b8becbc167ee94c48cc90c24da0a1b8` 一致，剩余空间补零。
+
+```text
+4704a2c525d836b1f5cb2965cedffd9d9796fbfee1fab69d9ff65648432b544a  system.img
+d55a67f7bcca08f48e3aefd68f61f6406ef616b17334583d75db870dfea80b41  vendor.img
+411da2d0add8c667f82e61cb1d2a5ffe69b3f70c0a448a5acb51134e2fc49971  vbmeta_system.img
+133bb21a52e0067f79efc9e2dea8b3a7d234eac6ea12a961c02218903a89bf50  vbmeta_vendor.img
+```
+
+- B 槽 uptime 27.63 秒已开机。`vold` 复用 `/metadata/vold/q20_d12_b/key`，用户 0 为 `RUNNING_UNLOCKED`，共享存储可访问。启动成功已确认，本轮没有活动检查点。八个配置挂载均为只读且与 system 源文件一致。原厂媒体 XML、Power HAL、场景表、vendor 策略四项摘要与 OEM 一致。软件 KeyMint 四接口均注册，前摄方向 270°，休眠唤醒后 IPv4 HTTPS 200。
+- uptime 45 至 952 秒共 89 次采样。`system_server`、netd、NetworkStack PID 保持 1197、833、1726，bootanim stopped，Enforcing。未见网络 BPF、RPMB 或 vendor 配置相关 AVC，仍有 sysfs AVC、CPU UID BPF 跟踪失败及 lmkd ringbuf 缺失。无 INTERNET 权限应用被拒，OEM_DENY_3 在 A、B 表轮换时均拦截探针，两轮对照均 200。解除后探针恢复 200，历史 RX 6226 → 12451、TX 1611 → 3222 字节。无 IPv6 默认路由，IPv6 HTTPS 未通过。
+- 原厂 `OMX.MTK.AUDIO.DECODER.MP2` 仍触发 `Unsupported mediaType audio/mpeg-L2` 警告，未触发 UBSan。32 和 64 位进程解码 480 ms、48 kHz 双声道、192 kbps 的 1 kHz MP2 测试音，均得到相同的 23040 帧 PCM。原始探针把末尾 529 帧补零计入过零频率，两个探针进程断言失败。与 FFmpeg 参考对齐后有效部分为 1 kHz，两声道相关系数均超过 0.9999999。两种 ABI 的应用通过静音 `MediaPlayer` 自动选中原厂组件，`AudioTrack` 各接收 23040 帧。有一次 ALSA 时间戳读取失败，未验证扬声器听感。
+- **选码限制**　原厂 OMX 节点未声明声道范围。按 MIME 选码和 `createDecoderByType` 成功，传入 48 kHz、双声道的 `findDecoderForFormat` 返回 `null`。依赖完整格式预筛选的应用可能跳过该解码器。未向原厂 XML 添加未经验证的能力范围。
+
+## 维护
 
 安全更新或 QPR 升级时先固定新 manifest，在干净树回放补丁。核对 pin 路径、键值宽度、map 类型、初始化时序、旧程序是否新增 LPM 查询、Mainline 实际挂载版本、FCM 和 BootControl HAL。若旧程序开始查询前缀，需重新评估 HASH 替代。每次用真实 UID 在两次 `dumpsys netstats --poll` 前后验证联网拒绝和恢复，核对历史统计、接口切换清理、启动成功位和 15 分钟稳定性。保留可回退槽，禁止用旧镜像的验证结论替代新版本实测。
