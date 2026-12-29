@@ -48,6 +48,14 @@ python3 device/huaruian/q20/tools/prepare_vendor.py "$OEM_VENDOR"
 - `15`、`16`、`19` 和 `20` 配合使用。沿用软件 KeyMint，运行时替换 HAL 声明、屏蔽旧 Keymaster 和证明服务启动项、撤下设备 ID 证明能力声明。`20` 为挂载源保留 `vendor_configs_file` 标签。system_ext 的 30.0 兼容策略承接原有两项 TrustKernel RPMB ioctl 权限。前摄方向由 system 设置，原厂 Power HAL 和场景表保持原样，不含 D14 的 INTERACTION 提升。
 - 必须配套已验证的 Q20 首阶段 ramdisk、现有密钥目录、上述 system 和匹配的 AVB 链。不要将原厂 vendor 单独配给旧系统。B 槽试验采用原厂 vendor 哈希树描述符，单独签名 `vbmeta_vendor`，在 432 MiB 逻辑分区的原厂镜像后补零，不改 super 布局。回退时成对恢复之前的 system、vendor、vbmeta_system、vbmeta_vendor。不要恢复旧的 para 或格式化 userdata。
 
+## TrustKernel Keymaster 4.0 诊断
+
+用 `adb shell sh < device/huaruian/q20/tools/q20_tee_diag.sh` 查询当前槽、密钥服务和日志计数。已有日志可用 `sh device/huaruian/q20/tools/q20_tee_diag.sh --logs < boot.log` 离线汇总。内核日志受限、缓冲区轮转或日志筛选都可能导致计数为零。脚本不发起密钥操作，不输出原始日志。
+
+历史 A 槽 hook6 的 TKCore 报 `VERIFY_STATE: 1 TRIAL_STATE: 2`，能看到 Keymaster TA 处理 HMAC 和生成密钥的请求。物理 B 槽 R8 和 A 槽 DSU D2 报 `VERIFY_STATE: 2 TRIAL_STATE: 0`，TA 加载后 TKCore 拒绝执行，记录 `TrustKernel OS running on un-verified devices`。HAL 返回 `0xffff000f`、来源 `3`，Keystore 收到 `SECURE_HW_COMMUNICATION_FAILED`（`-49`）。D2 中 vold 两次生成卷密钥均失败。两种状态都有 RPMB 和外部证书错误，不能据此认定 RPMB 损坏、试用到期或某个槽的固件有误。Gatekeeper 打开会话也不能证明 Keymaster 可用。
+
+若复现上述 TEE 拒绝，需由原厂确认设备授权及匹配的 TrustKernel 固件。保留现有软件 KeyMint，勿在共享卷上直接更换后端、重新初始化 RPMB 或覆盖 persist。恢复硬件服务后应先在独立测试卷验证生成、重启后使用与正常锁屏解锁，再评估迁移。现有软件密钥不会自动变成硬件密钥。
+
 ## 与 D14 的边界
 
 - 默认 GSI `skip_mount.cfg` 会跳过真实 `/product`，且与设备安装路径冲突。仅在产品提供自有规则时关闭该 GSI 模块，Q20 仅跳过 `/system_ext`。
