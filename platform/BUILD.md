@@ -54,9 +54,17 @@ JOBS=12 bash device/huaruian/q20/release/build_d14s.sh \
 
 [打包脚本](../release/d14s.py) 会只读检查 ext4、关键文件和 SELinux 标签，用实际内核配置、启动时生效的 vendor 声明和平台 APEX 跑 `checkvintf`。它还会验证 AVB、整包和 payload 签名，从最终的 ZIP 解出七张镜像，逐张比对 SHA-256。全部通过才会生成指定的输出目录。
 
-验包时没有连接设备，无法判断实机能否启动或解密。这个 `userdebug` 包用两套公开测试密钥签名，只适用于已有匹配加密卷、启动链、DTBO 和 A/B HAL 的测试机。OTA 不要求清数据，也不带 DTBO、固件或 OrangeFox。更新 boot 会覆盖目标槽附加的 Recovery。不要重锁 bootloader。
+验包时没有连接设备，无法判断实机能否启动或解密。这个 `userdebug` 包用两套公开测试密钥签名，要求测试机的启动链、DTBO 和 A/B HAL 都匹配。OTA 不要求清数据，也不带 DTBO、固件或 OrangeFox。更新 boot 会覆盖目标槽附加的 Recovery。不要重锁 bootloader。
 
 更新前先确认没有未完成的 OTA 或快照合并。这个包不用快照，两个槽的逻辑分区得同时放进 6 GiB 的 `super`。一套 D14-S 占 3376 MiB，两套要 6752 MiB。原厂 A 加 D14-S B 在容量上放得下，**不能从 D14-S B 再往 A 滚动升级**。`check_config.py` 能核对 GPT、分区组上限和静态大小，看不到实机上的碎片、快照或密钥状态。
+
+### 空白 Data 能启动吗？
+
+能。实测用的是已经解锁的 A/B 版 Q20。**格式化 Data 会清空两个槽共用的内部存储。** 想保留已有的 LineageOS 数据，就别格式化，也别动密钥目录。
+
+这次用 A 槽常规版 OrangeFox 格式化 Data，保留了 `md_udc`。为了确认系统会生成新密钥，测试时特意把旧的 D14-S 密钥目录改了名。刷完全量 OTA 后，给 B 槽的新 boot 装回了 FBE 版 OrangeFox。
+
+常规版格式化后留下的是空白 ext4。B 槽第一次开机时，`vold` 用软件 KeyMint 生成了新密钥，原地加密这个文件系统。重启后用户 0 能解锁，启动成功位和检查点也都确认过了。直接擦空 `userdata` 没有这张 ext4 文件系统，别把两种操作当成一回事。
 
 ### 如果卡在 webview.apk 校验
 
