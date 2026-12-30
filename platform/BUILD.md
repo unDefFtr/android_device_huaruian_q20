@@ -1,48 +1,84 @@
-# D14-S · LineageOS 23.2 平台构建
+# 从源码编译 Q20 的 D14-S
 
-D14-S 从锁定源码和三份原厂分区输入构建七张物理镜像和一份全量 A/B OTA。历史 D14 的 `release/build.py` 使用另一套二进制输入。不要混用旧镜像、旧 `out/` 或普通 `m` 生成的 vendor 片段。
+[build_d14s.sh](../release/build_d14s.sh) 会编译 LineageOS 23.2，打包七张分区镜像和 `Q20-D14-S-AB-OTA.zip`。整个过程在电脑上完成，不连接平板，也不用挂载原厂镜像。
 
-## 干净检出
+要复现 `Q20-D14-AB-OTA.zip`（文件名里没有 `-S`），请看[旧版 D14 的打包记录](../release/D14.md)。那一版用的是另一套输入。
 
-先设置 `OEM_BOOT`、`OEM_DTBO` 和 `OEM_VENDOR`，分别指向有权使用的原厂 `boot_a`、`dtbo_a`、原始 ext4 `vendor_a` 全分区文件，见 [预编译件](../prebuilts/README.md) 和下方原厂 vendor 说明。构建不访问设备，不挂载原厂镜像。
+## 准备工作
 
-使用 Linux x86_64 Android 构建环境、Bash、Python 3、Git LFS、repo（验证版本 2.73）。`Q20_TREE` 是已检出 `lineage-23.2` 的设备仓绝对路径。下列命令在新的 Android 工作目录执行，固定设备仓提交和 [上游基线](https://github.com/LineageOS/android/tree/84e40f4b7f32360505019b1fc468392766e5003c)；`lineage.locked.xml` 也锁定了额外的 VNDK 30 快照。
+用 Linux x86_64 的 Android 构建环境，另装 Bash、Git LFS、repo、Python 3.11 或更新版本、Python 的 `protobuf` 包、OpenSSL 和 e2fsprogs。JDK 用源码树自带的。下面的同步命令用 repo 2.73 跑过。
+
+先检出本仓的 `lineage-23.2` 分支，再新建一个空目录放 Android 源码。进入空目录，按实际路径修改下面几个变量。原厂输入要用完整分区文件，先对一下[三个文件的 SHA-256](../prebuilts/README.md)。
 
 ```bash
-# 如尚未安装 Git LFS 过滤器，在构建账户下执行一次：
+Q20_TREE=/path/to/android_device_huaruian_q20
+OEM_BOOT=/path/to/boot_a.img
+OEM_DTBO=/path/to/dtbo_a.img
+OEM_VENDOR=/path/to/vendor_a.img
+NEW_OUTPUT=/path/to/q20-d14s
+```
+
+`NEW_OUTPUT` 放在源码树外，**不要提前创建这个目录**。除了编译 Android 本身占用的空间，打包所在的分区还要留至少 12 GiB。请使用干净的源码树，不要复用旧版的 `out/`。
+
+## 同步源码
+
+[lineage.locked.xml](lineage.locked.xml) 固定了 [LineageOS 各项目的版本](https://github.com/LineageOS/android/tree/84e40f4b7f32360505019b1fc468392766e5003c) 和额外的 VNDK 30 快照。最后的 `git clone` 会把本地设备仓的 `lineage-23.2` 分支克隆到 Android 源码树里。未提交的改动不会一起复制。
+
+```bash
+# 构建账户还没配置过 Git LFS 时执行一次
 git lfs install --skip-repo
+
 repo init --standalone-manifest -u "file://$Q20_TREE/platform/lineage.locked.xml" --git-lfs --depth=1
 repo sync -j4 --no-tags
 git clone --no-local --branch lineage-23.2 "$Q20_TREE" device/huaruian/q20
-q20=device/huaruian/q20
 ```
 
-`repo sync` 成功不代表 LFS 已展开。补丁入口先验证 ARM64 WebView，再对整组补丁预检，已应用的跳过。若 APK 仍是指针，先确认 `git lfs env` 已配置过滤器，在 `external/chromium-webview/prebuilt/arm64` 执行 `git lfs pull --include webview.apk`，然后重新运行补丁入口。不要删掉 WebView 来绕过构建失败。
+## 编译全量 OTA
 
-## 全量 A/B OTA
-
-另需 Python 3.11+ 和 protobuf、OpenSSL、e2fsprogs。使用源码自带的 JDK 和两套 AOSP 公开测试密钥，仅用于 `userdebug`。`NEW_OUTPUT` 设为源码树外尚不存在的目录，除平台编译空间外预留至少 12 GiB 用于打包。下列命令在上述源码根运行。
+接着在同一个终端、同一层目录运行。默认用 12 个并行任务，内存吃紧可以调小 `JOBS`。
 
 ```bash
-JOBS=12 bash "$q20/release/build_d14s.sh" "$OEM_BOOT" "$OEM_DTBO" "$OEM_VENDOR" "$NEW_OUTPUT"
+JOBS=12 bash device/huaruian/q20/release/build_d14s.sh \
+    "$OEM_BOOT" "$OEM_DTBO" "$OEM_VENDOR" "$NEW_OUTPUT"
 (cd "$NEW_OUTPUT" && sha256sum -c SHA256SUMS)
 ```
 
-脚本校验 OEM 输入、生成适配配置、应用平台补丁，编译 system、product、内核副本、首阶段 ramdisk 和所需主机程序。打包阶段生成 MTK boot v2，沿用原厂 vendor 的 AVB 描述符并在镜像末尾补零至 432 MiB。只读检查 ext4、关键文件和配置标签，以原厂内核配置、运行时 vendor 声明及平台 APEX 检查 VINTF。验证 AVB 链、整包和 payload 签名，从最终 ZIP 还原并核对全部分区后才发布目录。失败后可在同一独立源码树修正问题并重跑，已有输出目录不会被覆盖。
+成功后，`$NEW_OUTPUT` 里有 OTA、校验清单和对应的七张镜像。
 
-`Q20-D14-S-AB-OTA.zip` 含 `system`、`product`、`vendor`、`boot`、`vbmeta_system`、`vbmeta_vendor` 和 `vbmeta`，另附对应镜像与 SHA-256 校验清单。包不要求清数据，不含 DTBO、固件或 OrangeFox。更新 boot 会替换目标槽中附加的 Recovery。无快照，需要当前槽和目标布局同时装入 6 GiB super。原厂 A 加 D14-S B 符合静态预算，两份 D14-S 超限。不可直接从已运行 D14-S 的 B 槽向 A 滚动升级。离线验包不能确认实机空间、引导或解密，不要重锁。
+| 分区 | 大小 | 内容 |
+| --- | --- | --- |
+| `system`、`product` | 2304、640 MiB | 这次从源码编出的系统和应用 |
+| `vendor` | 432 MiB | 原厂 ext4 镜像，末尾补零，沿用原厂 AVB 描述符 |
+| `boot` | 32 MiB | 原厂内核、内嵌 MTK DT 表和新编的首阶段 ramdisk，按 boot v2 打包 |
+| `vbmeta_system`、`vbmeta_vendor`、`vbmeta` | 各 8 MiB | system 和 product 共用一份校验信息，vendor 单独签名，顶层 vbmeta 串起整条 AVB 链 |
 
-## 单独构建平台目标
+[打包脚本](../release/d14s.py) 会只读检查 ext4、关键文件和 SELinux 标签，用实际内核配置、启动时生效的 vendor 声明和平台 APEX 跑 `checkvintf`。它还会验证 AVB、整包和 payload 签名，从最终的 ZIP 解出七张镜像，逐张比对 SHA-256。全部通过才会生成指定的输出目录。
 
-只做平台开发时，从干净检出运行以下预处理，再执行 `lunch`。
+验包时没有连接设备，无法判断实机能否启动或解密。这个 `userdebug` 包用两套公开测试密钥签名，只适用于已有匹配加密卷、启动链、DTBO 和 A/B HAL 的测试机。OTA 不要求清数据，也不带 DTBO、固件或 OrangeFox。更新 boot 会覆盖目标槽附加的 Recovery。不要重锁 bootloader。
+
+更新前先确认没有未完成的 OTA 或快照合并。这个包不用快照，两个槽的逻辑分区得同时放进 6 GiB 的 `super`。一套 D14-S 占 3376 MiB，两套要 6752 MiB。原厂 A 加 D14-S B 在容量上放得下，**不能从 D14-S B 再往 A 滚动升级**。`check_config.py` 能核对 GPT、分区组上限和静态大小，看不到实机上的碎片、快照或密钥状态。
+
+### 如果卡在 webview.apk 校验
+
+`repo sync` 成功后，磁盘上的 APK 有时仍是个一百多字节的 Git LFS 指针。[apply-patches.sh](apply-patches.sh) 在改源码前就会检查这个文件。先用 `git lfs env` 确认过滤器已经装好，再从源码根目录补拉 APK。
 
 ```bash
-python3 "$q20/tools/prepare_prebuilts.py" "$OEM_BOOT" "$OEM_DTBO"
-python3 "$q20/tools/check_config.py" --quiet
-"$q20/platform/apply-patches.sh" "$PWD"
+(cd external/chromium-webview/prebuilt/arm64 && git lfs pull --include webview.apk)
 ```
 
+修好后直接重跑构建命令。脚本会先检查整组补丁能不能应用，已经打过的会跳过。不要删掉 WebView、设置 `ALLOW_MISSING_DEPENDENCIES` 或关闭 ABI、SELinux 检查来绕过报错。
+
+## 只编译 system 和 product
+
+如果只改了平台代码，想先看能不能编过，可以在同步完源码后单独跑下面几步。只检查编译时可以跳过 `prepare_vendor.py`。要配合原厂 vendor 启动，就得在 `lunch` 前运行它。全量 OTA 脚本已经包含下面这些步骤。
+
 ```bash
+q20=device/huaruian/q20
+python3 "$q20/tools/prepare_prebuilts.py" "$OEM_BOOT" "$OEM_DTBO"
+python3 "$q20/tools/prepare_vendor.py" "$OEM_VENDOR"
+python3 "$q20/tools/check_config.py" --quiet
+"$q20/platform/apply-patches.sh" "$PWD"
+
 export Q20_AVB_KEY=external/avb/test/data/testkey_rsa2048.pem
 source build/envsetup.sh
 lunch lineage_q20 bp4a userdebug
@@ -50,36 +86,54 @@ m nothing
 m systemimage productimage
 ```
 
-`m nothing` 只验证产品配置和构建图。镜像验收还需核对 `out/target/product/q20/` 下 `system/system_ext/apex/com.android.vndk.v30.apex`、`product/app/webview/webview.apk` 和两张实际镜像，再用另一个空 `OUT_DIR` 复建。调试用 `userdebug` 和公开测试密钥不得用于生产。不要传 `ALLOW_MISSING_DEPENDENCIES` 或关闭 ABI/SELinux 检查。
+`m nothing` 只检查产品配置和构建图。编完后到 `out/target/product/q20/` 看 `system.img` 和 `product.img`，也要核对 `system/system_ext/apex/com.android.vndk.v30.apex` 与 `product/app/webview/webview.apk`。要检查是否依赖旧文件，可以再换一个空的 `OUT_DIR` 重编。
 
-## 原厂 vendor 试验（userdebug）
+普通 `m` 只在 vendor 目录里放少量配置，所以[补丁 07](patches/07-build-vintf.patch) 只跳过这部分不完整的 vendor 检查。别拿它当整张 vendor 镜像用。全量 OTA 用原厂 vendor 做兼容性检查。
 
-只适用于 UFS/Himax 的 Android 11 `vendor_a.img`，SHA-256 为 `9001ba5eb677284a1240d977b5b07d9b6b8becbc167ee94c48cc90c24da0a1b8`。在独立源码树中应用补丁后、`lunch` 前运行以下命令。需要 Python 3.11 以上和 `debugfs`。
+## 原厂 vendor 怎么配合 Android 16 启动
+
+D14-S 把适配用的配置放在 system 里，保留 vendor 原有的文件系统和哈希树。
+
+[prepare_vendor.py](../tools/prepare_vendor.py) 用 `debugfs` 只读提取原厂文件，生成五份配置，放在 Git 忽略的 `prebuilts/oem-vendor/` 下。[device.mk](../device.mk) 把它们装进 `/system/etc/q20-vendor/`。[补丁 19](patches/19-oem-vendor.patch) 在加载 SELinux 策略前，将这五份文件只读绑定到 vendor 的八个路径。任何一处绑定失败，启动就会停止。
+
+| system 里的文件 | 在 vendor 上覆盖什么 | 改动 |
+| --- | --- | --- |
+| `fstab` | `fstab.mt6771`、`fstab.mt8788` | 复用 `/metadata/vold/q20_d12_b`，去掉 `formattable` |
+| `init.rc` | `init.mt6771.rc`、`init.mt8788.rc` | 去掉直接对原始 userdata 运行的 `tune2fs` |
+| `manifest.xml` | VINTF 设备声明 | 声明软件 KeyMint 及配套服务 |
+| `keymaster.rc` | 原厂 Keymaster 和证明服务的两份启动脚本 | 不启动旧服务 |
+| `attestation.xml` | 设备 ID 证明的权限文件 | 撤下对应能力声明 |
+
+两个 SoC 名都要保留。早期启动用 `mt6771`，Android 运行时报告 `mt8788`。密钥目录名里的 `d12` 也别改，已有加密卷的密钥就在这里。编译时用不到 D12 镜像。
+
+补丁 15、16、19、20 要一起用。其中[补丁 20](patches/20-oem-vendor-label.patch) 给挂载源设置 `vendor_configs_file` 标签，system_ext 的 30.0 兼容策略保留两项 TrustKernel RPMB ioctl 权限。前摄方向由 system 设为 270°。原厂 Power HAL 和场景表保持原样，没有旧版 D14 的 `INTERACTION` 提升。MP2 解码遇到的空区间由 [framework 音频补丁](patches/04-audio.patch) 处理，无需改原厂媒体 XML。
+
+**回退原厂 vendor 试验时**，把先前配套的 `system`、`vendor`、`vbmeta_system` 和 `vbmeta_vendor` 一起恢复。不要单独把原厂 vendor 配给旧系统，也不要恢复旧 `para` 或格式化 userdata。首阶段 ramdisk、密钥目录和 AVB 链都得匹配。
+
+## 能找到 Keymaster，为什么还是报 -49？
+
+即使系统能找到 HAL，Gatekeeper 也能打开会话，TrustKernel 仍可能拒绝 Keymaster 发来的命令。可以从 Android 源码根目录运行下面任一条命令，查看设备状态或统计已有日志。
 
 ```bash
-python3 device/huaruian/q20/tools/prepare_vendor.py "$OEM_VENDOR"
+adb shell sh < device/huaruian/q20/tools/q20_tee_diag.sh
+sh device/huaruian/q20/tools/q20_tee_diag.sh --logs < boot.log
 ```
 
-脚本只读原厂镜像，在设备仓被忽略的 `prebuilts/oem-vendor/` 下生成五份配置。`device.mk` 把配置装入 `/system/etc/q20-vendor/`。原厂和适配版的 `media_codecs_mediatek_audio.xml` 相同，MP2 仍由 `04-audio.patch` 在 framework 处理。`Unsupported mediaType audio/mpeg-L2` 可单独出现，应检查其后是否发生 UBSan 下溢、进程退出和开机循环。
+脚本不发起密钥操作，也不输出原始日志。读不到内核日志、缓冲区已经轮转或日志被筛过时，计数也可能是零。
 
-- `19` 在 SELinux 策略加载前把签名 system 中的文件只读绑定到原厂 vendor 的八个配置路径。两份 fstab 保留 `/metadata/vold/q20_d12_b` 并去掉 `formattable`，两份 MTK init 脚本去掉裸 userdata 的 `tune2fs`。任一绑定失败时终止启动。该方案仅供已初始化的加密卷使用。
-- `15`、`16`、`19` 和 `20` 配合使用。沿用软件 KeyMint，运行时替换 HAL 声明、屏蔽旧 Keymaster 和证明服务启动项、撤下设备 ID 证明能力声明。`20` 为挂载源保留 `vendor_configs_file` 标签。system_ext 的 30.0 兼容策略承接原有两项 TrustKernel RPMB ioctl 权限。前摄方向由 system 设置，原厂 Power HAL 和场景表保持原样，不含 D14 的 INTERACTION 提升。
-- 必须配套已验证的 Q20 首阶段 ramdisk、现有密钥目录、上述 system 和匹配的 AVB 链。不要将原厂 vendor 单独配给旧系统。B 槽试验采用原厂 vendor 哈希树描述符，单独签名 `vbmeta_vendor`，在 432 MiB 逻辑分区的原厂镜像后补零，不改 super 布局。回退时成对恢复之前的 system、vendor、vbmeta_system、vbmeta_vendor。不要恢复旧的 para 或格式化 userdata。
+| 旧测试环境 | TKCore 日志 | 实际结果 |
+| --- | --- | --- |
+| A 槽 hook6 | `VERIFY_STATE: 1 TRIAL_STATE: 2` | Keymaster TA 收到了 HMAC 和生成密钥的请求 |
+| 物理 B 槽 R8 和 A 槽 DSU D2 | `VERIFY_STATE: 2 TRIAL_STATE: 0` | TA 已加载，TKCore 随后拒绝执行，报 `TrustKernel OS running on un-verified devices` |
 
-## TrustKernel Keymaster 4.0 诊断
+第二种情况下 HAL 返回 `0xffff000f`，来源为 `3`，Keystore 收到 `SECURE_HW_COMMUNICATION_FAILED`（`-49`）。D2 里 vold 两次生成卷密钥都失败了。两组日志都有 RPMB 和外部证书报错，单凭这些报错判断不了 RPMB 是否损坏、试用是否到期或哪个槽的固件有问题。
 
-用 `adb shell sh < device/huaruian/q20/tools/q20_tee_diag.sh` 查询当前槽、密钥服务和日志计数。已有日志可用 `sh device/huaruian/q20/tools/q20_tee_diag.sh --logs < boot.log` 离线汇总。内核日志受限、缓冲区轮转或日志筛选都可能导致计数为零。脚本不发起密钥操作，不输出原始日志。
+遇到同样的拒绝，先找原厂确认设备授权和 TrustKernel 固件是否匹配。现有卷继续用软件 KeyMint。别在共用的卷上直接换后端、重新初始化 RPMB 或覆盖 persist。即使硬件服务恢复了，软件密钥也不会自动迁移。先在独立测试卷上验证生成密钥、重启后使用和锁屏解锁。
 
-历史 A 槽 hook6 的 TKCore 报 `VERIFY_STATE: 1 TRIAL_STATE: 2`，能看到 Keymaster TA 处理 HMAC 和生成密钥的请求。物理 B 槽 R8 和 A 槽 DSU D2 报 `VERIFY_STATE: 2 TRIAL_STATE: 0`，TA 加载后 TKCore 拒绝执行，记录 `TrustKernel OS running on un-verified devices`。HAL 返回 `0xffff000f`、来源 `3`，Keystore 收到 `SECURE_HW_COMMUNICATION_FAILED`（`-49`）。D2 中 vold 两次生成卷密钥均失败。两种状态都有 RPMB 和外部证书错误，不能据此认定 RPMB 损坏、试用到期或某个槽的固件有误。Gatekeeper 打开会话也不能证明 Keymaster 可用。
+## 维护平台补丁
 
-若复现上述 TEE 拒绝，需由原厂确认设备授权及匹配的 TrustKernel 固件。保留现有软件 KeyMint，勿在共享卷上直接更换后端、重新初始化 RPMB 或覆盖 persist。恢复硬件服务后应先在独立测试卷验证生成、重启后使用与正常锁屏解锁，再评估迁移。现有软件密钥不会自动变成硬件密钥。
+- Q20 的 `/product` 是独立分区，`/system_ext` 在 system 里。默认 GSI 规则会跳过真正的 `/product`，还和设备配置安装到同一位置。补丁 10 只在产品自带规则时关闭默认模块，Q20 的 [skip_mount.cfg](../configs/skip_mount.cfg) 只跳过 `/system_ext`。
+- VNDK 30 要同时有 `prebuilts/vndk/v30`、兼容的 Blueprint 和 `packages/modules/vndk/apex` 模块。升级时也要回测蓝牙、两种 ABI 的图形等待、音频、旧 cgroup 路径和[原厂 4.14 内核上的网络](BPF-COMPATIBILITY.md)。旧 cgroup 路径能用不代表资源隔离已经完整。
+- 早期平台直接生成的 boot 是不带 DTB 的 v0。这里需要带 MTK DT 表的 v2，首阶段 init、LK 参数和 AVB 链都要单独核对。别复制旧的诊断版 init、vold、libselinux、启动跟踪服务或带主机绝对路径的 VINTF 矩阵。
 
-## 与 D14 的边界
-
-- 默认 GSI `skip_mount.cfg` 会跳过真实 `/product`，且与设备安装路径冲突。仅在产品提供自有规则时关闭该 GSI 模块，Q20 仅跳过 `/system_ext`。
-- 物理 D12 到 D14 的 vendor 文件差异仅有 `powerscntbl.xml` 和 Power HAL；从原厂重建时还须保留前摄属性、两个 fstab、两份 init 对 userdata 的保护、KeyMint 声明和策略变更。保留 `q20_d12_b` 目录名是为了兼容已有加密卷，不是依赖 D12 镜像。
-- 不复制旧诊断 init、vold、libselinux、引导跟踪服务或含主机路径的 VINTF 矩阵。历史平台 boot 是无 DTB 的 v0，D14 是带 MTK DT 表的 v2；后续须独立验证首阶段 init、LK 参数和 AVB 链。
-
-- 保留 4.14 网络、蓝牙、双 ABI 图形等待、音频空区间、旧内核 cgroup、TrustKernel 等待和加密格式化失败保护。VNDK 30 同时需要 `prebuilts/vndk/v30`、兼容的 Blueprint 和 `packages/modules/vndk/apex` 模块。补丁仅用于本清单，不改变各上游许可或 NOTICE 分发义务。
-- 逻辑镜像容量采用 D14 的 2304 / 640 / 432 MiB（system / product / vendor），不是原厂 A 槽的尺寸。校验器对物理 GPT、组上限及原厂基座加目标槽的静态容量进行检查，未考虑实时快照和碎片，不能用于判断当前设备可否安装。
-- `userdebug` 已包含软件 KeyMint 和配套服务策略，仅供开发。原厂内核试验、旧四字节修改的限制及网络验证见 [BPF 兼容性](BPF-COMPATIBILITY.md)。独立 DTBO 不可替代嵌入的 DT 表。单独平台目标不生成物理发行包。平台内的 vendor 检查例外限于不完整的厂商片段，全量 OTA 的兼容性检查使用实际 OEM vendor。cgroup 兼容也不代表完整资源隔离。
+这些补丁按当前清单维护，分发时仍需遵守各上游许可和 NOTICE 要求。

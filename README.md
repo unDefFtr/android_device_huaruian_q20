@@ -1,46 +1,41 @@
-# HuaRuiAn Q20 · LineageOS 23.2 / Android 16
+# LineageOS 23.2 for HuaRuiAn Q20
 
-非官方 `lineage_q20`，目标为 PF135 / YCXQ Q20（MT8788、板型 `tb8788p1_64_bsp`、128 GB UFS、Himax、1200×1920）。基于 Android 11 `Q20_R_UFS_128_WIFI_Himax_V2000_V1.0_user_20250115_1427`，FCM 5、VNDK 30、4.14.186 非 GKI。同名设备不保证兼容。
+这是 HuaRuiAn Q20（PF135 / YCXQ Q20）的非官方 Android 16 设备树，编译时的产品名是 `lineage_q20`。
 
-**D14 是物理 A/B 测试版，不是 DSU，也不是首次安装包。** 使用公开测试签名、软件 KeyMint，不能保护真实凭据。不要重锁。Recovery 和 ROM 分开维护。这里没有刷机命令。
+Q20 有不同的硬件版本。这里用的机器是 MT8788、128 GB UFS、Himax 触控，屏幕分辨率 1200 × 1920，板号 `tb8788p1_64_bsp`。适配基于下面这版 Android 11 固件，沿用原厂 4.14.186 内核（非 GKI）和 vendor（FCM 5、VNDK 30）。
 
-## 源码开发与发行基线
-
-`lineage-23.2` 用于 [D14-S 源码构建与全量 A/B OTA](platform/BUILD.md)。在锁定的 LineageOS 源码根运行 `bash device/huaruian/q20/release/build_d14s.sh "$OEM_BOOT" "$OEM_DTBO" "$OEM_VENDOR" "$NEW_OUTPUT"`。仅适用于已有匹配加密卷的 UFS/Himax 调试机。历史 D14 的设备源码、发行配方和校验清单冻结在 `d14` 标签。比较新旧版本时以设备行为和文件契约为准，不要求重新编译的系统与旧包同哈希。
-
-## 复现 D14
-
-历史 D14 本来就是二阶段构建：D12 DSU 文件系统 + R7 原生 boot → 物理卷适配、Power HAL、AVB → 全量 A/B OTA。`release/build.py` 只接受锁定的四份二进制输入，不用物理 D12 或 D14 成品、不读旧构建目录。**仅克隆 Git 不足以复现**：须另取经授权的私有输入包。平台源码开发见 [platform](platform/BUILD.md)，其普通 `m` 输出不能冒充此版本。
-
-1. Linux x86_64，Python 3.14、protobuf 7.36.2、OpenSSL 3.6、JDK 21、Clang/LLVM 21、e2fsprogs 1.47.4、GNU coreutils。使用新的本地输出目录，留出至少 10 GiB 空间。
-2. 将 D12 DSU 的 `system.img`、`vendor.img`、`product.img` 和 Q20 R7 的 `boot.img` 原样放进 `$INPUTS`；再放入 [AOSP avbtool.py 1.4](https://android.googlesource.com/platform/external/avb/+/3328b7b60ae384e1a92f44d7e6f3ac021c2b05be/avbtool.py)。完整性见 [inputs.sha256](release/inputs.sha256)，不接受同名其他版本或原机备份。未经授权不要分发这些镜像。
-3. 准备 Android 主机工具 `m fec delta_generator aprotoc zip2zip signapk`（LineageOS 锁定版本），保留 `bin/`、`lib64/`、`framework/signapk.jar`。设置 `ANDROID_HOST_OUT` 为该工具包根、`ANDROID_BUILD_TOP` 为下面的发行工具源码根，两者均用绝对路径。后者只需三个上游检出，不需要 OrangeFox 设备仓：
-
-| 源码根下路径 | 上游和提交 |
-|---|---|
-| `build/make` | [OrangeFox releasetools、公开测试证书](https://gitlab.com/OrangeFox/build/make/-/tree/2709bd0baf0b2ae2299b5f5654bf5e1b46a26370) |
-| `system/update_engine` | [OrangeFox OTA protobuf](https://gitlab.com/OrangeFox/system/update_engine/-/tree/96483a4dc3279defe8d2e07abe093de30ec3b04a) |
-| `external/avb` | [LineageOS AVB 测试夹具](https://github.com/LineageOS/android_external_avb/tree/1119a81aa94fc4f6d9fc22ec19cb58808f9a63f2) |
-
-在设备仓根运行：
-
-```sh
-export PATH="$ANDROID_HOST_OUT/bin:$PATH"
-python3 tools/check_config.py
-python3 release/build.py "$INPUTS" out
+```text
+Q20_R_UFS_128_WIFI_Himax_V2000_V1.0_user_20250115_1427
 ```
 
-`--images-only` 跳过 OTA。脚本校验输入、重打包 boot v2、更新 ext4 文件并回读 SELinux 标签、检查文件系统和 AVB 链（boot 3、system 2、vendor 4），按 [D14.sha256](release/D14.sha256) 核验七张镜像；生成并验证 `Q20-D14-AB-OTA.zip`、payload 签名和分区摘要，最后对照 [OTA.sha256](release/OTA.sha256)。失败后不要发布残留文件。`check_config.py` 默认用脱敏 GPT/LP/AVB 基线；未提供[平台预编译件](prebuilts/README.md)时提示缺失，不影响发行构建。
+**手里还是原厂系统的话，别直接刷这个 OTA。** 这是给已经用软件 KeyMint 初始化过加密卷的 A/B 测试机做的，不能用来首刷。调试版用公开测试密钥签名，请勿重锁 bootloader，也别存放真实凭据。
 
-## 设备状态和风险
+## 编译
 
-- 原厂 A11 与物理版共用 userdata，实际 `/metadata` 在 `md_udc`。D14 只允许 `/data` 重新初始化，沿用 `/metadata/vold/q20_d12_b`；两种 fstab 文件名分别对应早期 `mt6771` 和运行时 `mt8788`。**不清数据的 OTA 标志不保证旧加密数据可用。**
-- 保留前置 270°、MT6771 HCI 规避、双周期 SurfaceFlinger、32/64 位图形等待回退、网络 BPF、音频空区间、WebView 及展开的 APEX。D14 新增 INTERACTION 前台 uclamp 60，0 或过长请求限制为 150 ms，负数不续期。不含 D13 有界背压或 D15 BootControl 客户端。
-- 历史实测覆盖桌面、蓝牙开启/搜索、前后摄预览及物理 B 分流、Recovery 安装；不是所有外设在 D14 上的回归认证。HIDL BootControl 1.1 的启动成功确认仍需核实，不能假定系统能自动确认。未认证硬件密钥、蓝牙通话、蜂窝、GNSS、长期功耗、完整 VINTF/neverallow。
-- OTA 更新另一槽七分区，不含 DTBO、固件或 Recovery。需匹配启动链、DTBO、A/B HAL 和无在途更新。禁用快照，6 GiB super 可容纳原厂 A + D14 B，但**不能容纳两份 D14**。不可据此启用滚动 OTA；勿回刷历史 para 或直接写入 DSU 镜像。
+当前分支 `lineage-23.2` 编出来的是 D14-S。准备好原厂的 `boot_a`、`dtbo_a` 和 `vendor_a`，按[构建说明](platform/BUILD.md)同步源码、编译并打包全量 A/B OTA。
 
-## 维护与来源
+如果你在找旧版 D14，设备树和打包脚本还在 `d14` 标签。那一版用 D12 DSU 的文件系统和 R7 的 boot 打包，需要当时的四份镜像。具体步骤见 [D14 复现记录](release/D14.md)。
 
-设备配置沿用文件内 LineageOS Apache-2.0 声明；平台补丁遵循各上游原许可。`proprietary-files.txt` 是带 COW 的 vendor 基座文件索引，不证明固件纯净或授予再分发权。原厂内核、DT、MTK HAL、固件及衍生镜像均不在 Git 中；公开发行前核实授权、GPL 对应源码及未标许可文件的权属。
+[OrangeFox](https://github.com/undefftr/android_recovery_huaruian_q20) 单独维护。A/B 版的 Recovery 装在 boot 里，更新 ROM 会把目标槽里的 OrangeFox 一起覆盖掉。
 
-确认 CNB 私有项目和历史审查完成后，维护者可用 `git remote add cnb "$Q20_LINEAGE_CNB_URL"` 配置远程，URL 不带凭据。云端只读挂载版本化输入和工具包，隔离输出，保存提交号、校验清单及 ZIP。生产签名、分区容量和完整回滚演练通过前不启用公开 Release 或 OTA 源。
+## 为什么不能来回切槽升级？
+
+D14-S 直接更新另一槽的七个分区，不走 DSU，也不带 DTBO、固件或 Recovery。要留意两个槽共用的 `super` 和 `userdata`。
+
+`super` 一共 6 GiB，按分区大小算，原厂 A 加 D14-S B 放得下，两份 D14-S 就放不下了。这个包不用快照，所以已经在 B 槽跑 D14-S 时，**不能再往 A 槽滚动升级**。
+
+原厂系统和 LineageOS 用的是同一个 `userdata`，`/metadata` 实际在 `md_udc`。LineageOS 会去 `/metadata/vold/q20_d12_b` 找密钥。OTA 不要求清数据，但新系统未必能解开旧卷。切槽也恢复不了被清掉的数据。
+
+保留能启动的回退槽和原始备份。不要回写旧 `para`，也不要把 DSU 镜像直接写进物理分区。
+
+## 实机进展
+
+B 槽能进桌面，测过 Wi-Fi 重连、休眠唤醒、按应用限制联网和流量统计。蓝牙测到开启和搜索，前后摄测到预览。测试网络没有 IPv6 默认路由，IPv6 HTTPS 没跑通。蓝牙通话、蜂窝网络、GNSS、长期功耗和硬件密钥还没验证。
+
+这些项目是在移植的不同阶段测的。[网络调试记录](platform/BPF-COMPATIBILITY.md)里有各版内核和 vendor 的对比，也解释了后来为什么能换回原厂内核。
+
+## 源码和固件
+
+设备配置的授权见各文件中的 LineageOS Apache-2.0 声明，平台补丁沿用各上游许可。[proprietary-files.txt](proprietary-files.txt) 列出的是带 COW 层的 vendor 文件，不能用来核验原厂镜像，也不授予再分发权。
+
+仓库不带原厂内核、设备树二进制、MTK HAL、固件或打包好的镜像。公开分发前需核实 GPL 对应源码和各文件的再分发许可。在生产签名、分区容量和完整回滚流程验证通过前，不提供公开发行包或 OTA 更新源。
