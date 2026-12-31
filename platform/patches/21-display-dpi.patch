@@ -1,0 +1,24 @@
+Subject: [Q20] Correct the 10.1-inch primary panel's physical DPI on legacy HWC
+
+The MTK composer reports 160 dpi on both axes and supplies no EDID.
+Keep Android's logical density (ro.sf.lcd_density) independent of panel size.
+
+diff --git a/services/surfaceflinger/DisplayHardware/HWComposer.cpp b/services/surfaceflinger/DisplayHardware/HWComposer.cpp
+--- a/services/surfaceflinger/DisplayHardware/HWComposer.cpp
++++ b/services/surfaceflinger/DisplayHardware/HWComposer.cpp
+@@ -409,9 +409,14 @@ std::vector<HWComposer::HWCDisplayMode> HWComposer::getModesFromLegacyDisplayConfigs(
+ 
+         const int32_t dpiX = getAttribute(hwcDisplayId, configId, hal::Attribute::DPI_X);
+         const int32_t dpiY = getAttribute(hwcDisplayId, configId, hal::Attribute::DPI_Y);
+-        const DisplayConfiguration::Dpi hwcDpi =
++        DisplayConfiguration::Dpi hwcDpi =
+                 DisplayConfiguration::Dpi{dpiX == -1 ? dpiX : dpiX / 1000.f,
+                                           dpiY == -1 ? dpiY : dpiY / 1000.f};
++        if (hwcDisplayId == mPrimaryHwcDisplayId && hwcMode.width == 1200 &&
++            hwcMode.height == 1920 && dpiX == 160000 && dpiY == 160000 &&
++            base::GetProperty("ro.product.system.device", "") == "q20") {
++            hwcDpi = {224.174f, 224.174f}; // hypot(1200, 1920) / 10.1 inches
++        }
+         const DisplayConfiguration::Dpi estimatedDPI =
+                 getEstimatedDotsPerInchFromSize(hwcDisplayId, hwcMode);
+         const DisplayConfiguration::Dpi dpi = correctedDpiIfneeded(hwcDpi, estimatedDPI);

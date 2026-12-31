@@ -49,4 +49,5 @@ for phase in check apply; do
     apply system/extras 18-bootctl.patch
     apply system/core 19-oem-vendor.patch
     apply system/sepolicy 20-oem-vendor-label.patch
+    apply frameworks/native 21-display-dpi.patch
 done
