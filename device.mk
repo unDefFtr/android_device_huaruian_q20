@@ -3,6 +3,7 @@
 
 DEVICE_PATH := device/huaruian/q20
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)
+PRODUCT_PACKAGE_OVERLAYS += $(DEVICE_PATH)/overlay
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
 
 PRODUCT_PACKAGES_DEBUG += q20-software-keymint
