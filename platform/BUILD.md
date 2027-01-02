@@ -20,6 +20,25 @@ NEW_OUTPUT=/path/to/q20-d14s
 
 `NEW_OUTPUT` 放在源码树外，**不要提前创建这个目录**。除了编译 Android 本身占用的空间，打包所在的分区还要留至少 12 GiB。请使用干净的源码树，不要复用旧版的 `out/`。
 
+## 用 CNB 编译
+
+维护者可以从本仓根目录直接构建全量 OTA。电脑上要有 Python 3.11+、Git、Git LFS、curl 和已登录的 CNB CLI。把有权上传的三份原厂镜像放在同一目录，按[校验清单](../.cnb/stock.sha256)命名。输出目录不要提前建。
+
+```bash
+# GitHub 上的 lineage-23.2 更新后，同步到这个项目的 CNB 私有镜像
+bash .cnb/sync-github.sh
+# 只检查原厂文件、仓库可见性和版本，不上传、不计构建核时
+python3 .cnb/run.py /path/to/inputs /path/to/new-output --check
+# 完整构建
+python3 .cnb/run.py /path/to/inputs /path/to/new-output
+```
+
+先用 8 核同步清单，再找命中 `.repo` 缓存的 48 核节点，从空 `out/` 编译。已经预热过可以加 `--warm`。连续八次没命中就停。推送代码不会自动构建。
+
+脚本要求本地、GitHub 和 CNB 分支头一致。默认只用免费额度，按两段任务的超时上限加余量检查。`--extra-core-hours N` 是允许本月累计超出免费额度的核时上限，可能产生费用。请保持电脑联网直到下载结束。
+
+原厂镜像只作为本次提交的临时私有附件上传，结束后删除，中断时最长保留一天。成品附件保留 14 天。电脑上会收到 `Q20-D14-S-AB-OTA.zip`、`SHA256SUMS` 和 `metrics.txt`。清单还列出云端验证过的七张镜像，本地只校验下载的 ZIP 即可。**有附件时不要把 CNB 镜像改成公开。**
+
 ## 同步源码
 
 [lineage.locked.xml](lineage.locked.xml) 固定了 [LineageOS 各项目的版本](https://github.com/LineageOS/android/tree/84e40f4b7f32360505019b1fc468392766e5003c) 和额外的 VNDK 30 快照。最后的 `git clone` 会把本地设备仓的 `lineage-23.2` 分支克隆到 Android 源码树里。未提交的改动不会一起复制。

@@ -1,0 +1,25 @@
+lineage-23.2:
+  api_trigger_sources:
+    - runner:
+        tags: cnb:arch:amd64
+        cpus: 8
+      docker:
+        image: python:3.12-bookworm
+        volumes:
+          - d14s-23034b4d:/workspace/bench/los/.repo:copy-on-write
+      stages:
+        - name: Verify LineageOS projects and WebView
+          timeout: 120m
+          script: bash .cnb/sources.sh
+  api_trigger:
+    - runner:
+        tags: cnb:arch:amd64
+        cpus: 48
+      docker:
+        image: python:3.12-bookworm
+        volumes:
+          - d14s-23034b4d:/workspace/bench/los/.repo:copy-on-write
+      stages:
+        - name: Build and verify D14-S full OTA
+          timeout: 120m
+          script: bash .cnb/build.sh

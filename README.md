@@ -14,6 +14,8 @@ Q20_R_UFS_128_WIFI_Himax_V2000_V1.0_user_20250115_1427
 
 当前分支 `lineage-23.2` 编出来的是 D14-S。准备好原厂的 `boot_a`、`dtbo_a` 和 `vendor_a`，按[构建说明](platform/BUILD.md)同步源码、编译并打包全量 A/B OTA。
 
+也可以[用 CNB 编译](platform/BUILD.md#用-cnb-编译)。GitHub 是源码主仓，CNB 私有镜像只在手动发起任务时编译。
+
 如果你在找旧版 D14，设备树和打包脚本还在 `d14` 标签。那一版用 D12 DSU 的文件系统和 R7 的 boot 打包，需要当时的四份镜像。具体步骤见 [D14 复现记录](release/D14.md)。
 
 [OrangeFox](https://github.com/undefftr/android_recovery_huaruian_q20) 单独维护。A/B 版的 Recovery 装在 boot 里，更新 ROM 会把目标槽里的 OrangeFox 一起覆盖掉。
